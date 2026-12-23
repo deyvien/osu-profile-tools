@@ -24,19 +24,21 @@ Select a key count to see its scores at full width. Only key counts in the best 
 
 ### Dates and counts
 
-- **[Filter by age](#age-filter)** shows the matching total and the count for each key group. Clear with ×.
-- **Order by date** sorts oldest first or newest first. Default restores PP order.
-- **[Custom dates](#date-formats)** switches between relative time and your preferred date format.
+- **[Filter by age](#age-filter)** narrows the list and updates the total and per-key counts.
+- **Order by date** sorts scores oldest or newest first.
+- **[Custom dates](#date-formats)** lets you choose the order, padding and separator for score dates.
 
 ![Date controls with 16 matching scores, 11 in 4K and 5 in 7K, sorted newest first](images/date-controls.png)
 
-### Hover details
+### Difficulty names
 
-| Song title | Difficulty | Exact timestamp |
-| --- | --- | --- |
-| ![Full song title](images/title.png) | ![Full difficulty name](images/difficulty.png) | ![Date, time and UTC offset](images/timestamp.png) |
+Hover over a shortened difficulty name to read it in full.
 
-Score links, three-dot menus and **Show more** stay available. Your browser remembers the layout, key count, order and date settings. The panel starts closed and the age filter resets on a new profile.
+![Full difficulty name on hover](images/difficulty.png)
+
+### Saved preferences
+
+The script remembers your layout, key count, sort order and date format. The age filter resets when you open another profile.
 
 ## Reference
 
