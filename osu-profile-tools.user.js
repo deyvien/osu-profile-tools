@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.6.0
+// @version      1.7.0
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -58,13 +58,13 @@
 .mb-query:has([aria-invalid=true]),.mb-panel .mb-format[aria-invalid=true] { box-shadow:inset 0 0 0 1px #f88 }
 .mb-tip { font-size:12px; color:#ffc1d8; margin:5px 0 0; font-weight:400 }
 .mb-empty { padding:12px 0; text-align:center; color:hsl(var(--hsl-f1)) }
-.mb-judgements { position:fixed; z-index:10000; display:flex; align-items:center; box-sizing:border-box; width:360px; max-width:calc(100vw - 16px); padding:11px 12px; border-radius:11px; background:hsl(var(--hsl-b5)); color:white; box-shadow:0 3px 13px #0008; pointer-events:none; line-height:1.2; font-family:Torus,sans-serif }
+.mb-judgements { position:fixed; z-index:10000; display:flex; align-items:center; box-sizing:border-box; width:288px; height:48px; max-width:calc(100vw - 16px); padding:0 9px; border-radius:8px; background:hsl(var(--hsl-b5)); color:white; box-shadow:0 3px 13px #0008; pointer-events:none; line-height:1.2; font-family:Torus,sans-serif; font-size:min(11px,3.3vw) }
 .mb-judgements::after { position:absolute; bottom:-6px; left:calc(var(--arrow) - 6px); width:12px; height:12px; content:""; background:inherit; transform:rotate(45deg) }
 .mb-judgements[data-below]::after { top:-6px; bottom:auto }
 .mb-judgements div { flex:1 1 56px; min-width:0; text-align:center }
 .mb-judgements div+div { border-left:1px solid #ffffff18 }
-.mb-judgements span { font-size:min(12px,3.3vw); font-weight:600 }
-.mb-judgements b { display:block; font-size:min(17px,4.3vw); font-weight:600; margin-top:4px }
+.mb-judgements span { font-weight:600 }
+.mb-judgements b { display:block; font-size:min(14px,4.3vw); font-weight:600; margin-top:2px }
 [data-mb-list]:not([data-mb-grid]) { display:grid; grid-template-columns:minmax(0,1fr) }
 [data-mb-list]:not([data-mb-grid])>.play-detail { grid-row:var(--mb-row); min-width:0; margin:1px 0 }
 /* osu! binds the timestamp tooltip to <time>. Keep it over the formatted text. */
@@ -224,9 +224,19 @@
 .mb-editing .mb-field * {pointer-events:none!important}
 .mb-editing .mb-layout:hover .mb-field {outline:1px solid #c999b388;outline-offset:-1px}
 .mb-editing .mb-field:is(:hover,:focus-within) {outline:1px solid #ff81b9!important;outline-offset:-1px}
-.mb-remove {position:absolute;top:0;right:0;z-index:4;width:15px;height:15px;border:0;border-radius:4px;display:grid;place-items:center;padding:0;background:#382e33;color:#fff;font:15px/15px Arial,sans-serif;opacity:0;cursor:pointer}
-.mb-editing .mb-field:is(:hover,:focus-within) .mb-remove {pointer-events:auto!important;opacity:1}
-.mb-remove:hover {color:#ff81b9}
+.mb-remove,.mb-field-settings {position:absolute;top:0;right:0;z-index:4;width:15px;height:15px;border:0;border-radius:4px;display:grid;place-items:center;padding:0;background:#382e33;color:#fff;font:15px/15px Arial,sans-serif;opacity:0;cursor:pointer}
+.mb-editing .mb-field:is(:hover,:focus-within,.mb-configuring) :is(.mb-remove,.mb-field-settings) {pointer-events:auto!important;opacity:1}
+.mb-remove:hover,.mb-field-settings:hover {color:#ff81b9}
+.mb-field-settings {right:16px}
+.mb-field-settings svg {width:12px;height:12px}
+.mb-field-settings[aria-expanded=true] {color:#291921;background:hsl(var(--hsl-h1))}
+.mb-editing .mb-field.mb-configuring {outline:1px solid #ff81b9;outline-offset:-1px}
+.mb-field-panel {position:fixed;z-index:10000;display:flex;flex-direction:column;gap:7px;box-sizing:border-box;background:hsl(var(--hsl-b4));color:white;width:155px;padding:10px 13px 12px;box-shadow:0 3px 12px #0005;border-radius:10px;font-size:13px;line-height:1.35}
+.mb-field-panel::after {content:'';position:absolute;left:calc(var(--arrow) - 5px);bottom:-5px;transform:rotate(45deg);background:inherit;width:10px;height:10px}
+.mb-field-panel[data-below]::after {top:-5px;bottom:auto}
+.mb-field-panel strong {font-size:14px;line-height:1.2;font-weight:600}
+.mb-field-panel label {font:500 13px Torus,sans-serif;cursor:pointer;margin:0}
+.mb-field-panel:not(:has(:checked)) label {color:#d3c6cb}
 .mb-lifted {opacity:.45}
 .mb-field.mb-target {outline:2px solid #ff81b9!important;outline-offset:-2px}
 .mb-layout-line,.mb-layout-ghost {position:fixed;z-index:100000;pointer-events:none!important;background:#ff81b9;border-radius:4px}
@@ -749,6 +759,7 @@
         // Convert the former standalone grade preference to a normal layout.
         let saved = valid(pref.columns) ? pref.columns : pref.grade === true ? defaults(true) : null;
         let draft = null, drag = null;
+        let savedAgo = pref.showAgo !== false;
         const past = [], future = [], mounted = new Map();
         const tools = element('div', 'mb-layout-tools mb-custom');
         tools.innerHTML = `
@@ -771,6 +782,58 @@
         heading.append(tray);
         const line = element('div','mb-layout-line'), ghost = element('div','mb-layout-ghost');
         const current = () => enabled.checked ? (draft ?? saved) : null;
+        const datePanel = element('div', 'mb-field-panel');
+        datePanel.innerHTML = '<strong>Date</strong><div class="mb-custom"><label>Show “ago”<input type="checkbox" role="switch"></label></div>';
+        const ago = datePanel.querySelector('input');
+        const showAgo = () => !enabled.checked || (draft ? ago.checked : savedAgo);
+        let anchor;
+        function closeSettings() {
+            if (!anchor) return;
+            anchor.setAttribute('aria-expanded','false');
+            anchor.parentElement?.classList.remove('mb-configuring');
+            datePanel.remove();
+            anchor = null;
+        }
+        function positionSettings() {
+            if (!anchor) return;
+            const r = anchor.getBoundingClientRect();
+            if (!r.width || r.bottom < 0 || r.top > innerHeight) return closeSettings();
+            const center = r.left + r.width / 2;
+            const left = Math.max(8, Math.min(center - 101, document.documentElement.clientWidth - datePanel.offsetWidth - 8));
+            const above = r.top - datePanel.offsetHeight - 23;
+            datePanel.toggleAttribute('data-below', above < 8);
+            datePanel.style.left = Math.round(left) + 'px';
+            datePanel.style.top = Math.round(above < 8 ? r.bottom + 10 : above) + 'px';
+            datePanel.style.setProperty('--arrow', Math.round(center - left) + 'px');
+        }
+        function addDateSettings(cell) {
+            const button = element('button','mb-field-settings');
+            button.type = 'button';
+            button.setAttribute('aria-label','Date settings');
+            button.setAttribute('aria-expanded','false');
+            button.append(heading.querySelector('.mb-open svg').cloneNode(true));
+            button.onclick = () => {
+                const wasOpen = button === anchor;
+                closeSettings();
+                if (wasOpen) return;
+                anchor = button;
+                button.setAttribute('aria-expanded','true');
+                cell.classList.add('mb-configuring');
+                document.body.append(datePanel);
+                positionSettings();
+            };
+            cell.append(button);
+        }
+        document.addEventListener('pointerdown', e => {
+            if (anchor && !anchor.contains(e.target) && !datePanel.contains(e.target)) closeSettings();
+        }, {capture:true, signal});
+        window.addEventListener('scroll', positionSettings, {passive:true,signal});
+        window.addEventListener('resize', positionSettings, {signal});
+        ago.onchange = () => {
+            past.push({columns:draft, showAgo:!ago.checked});
+            future.length = 0;
+            syncControls();
+        };
         const showCover = () => current()?.flat(2).includes('cover') ?? standardImages;
         images.checked = showCover();
         enabled.onchange = () => {
@@ -802,9 +865,11 @@
         }
         function close(commit) {
             if (!draft) return;
+            closeSettings();
             finish();
             if (commit) {
                 saved = draft;
+                savedAgo = ago.checked;
                 images.checked = saved.flat(2).includes('cover');
             }
             draft = null;
@@ -816,14 +881,17 @@
             if (!enabled.checked) return;
             if (draft) return close(false);
             draft = saved ?? defaults();
+            ago.checked = savedAgo;
             syncControls();
         };
         cancel.onclick = () => close(false);
         apply.onclick = () => close(true);
         function history(from, to) {
             if (!draft || !from.length || drag) return;
-            to.push(draft);
-            draft = from.pop();
+            to.push({columns:draft, showAgo:ago.checked});
+            const entry = from.pop();
+            draft = entry.columns;
+            ago.checked = entry.showAgo;
             syncControls();
         }
         undo.onclick = () => history(past, future);
@@ -838,6 +906,7 @@
         function restore(row) {
             const existing = mounted.get(row);
             if (!existing) return;
+            if (anchor && existing.root.contains(anchor)) closeSettings();
             for (const [placeholder, node] of existing.nodes) {
                 if (node.isConnected || existing.root.contains(node)) placeholder.replaceWith(node);
                 else placeholder.remove();
@@ -887,6 +956,7 @@
                             cell.append(part);
                         }
                         if (draft) {
+                            if (id === 'date') addDateSettings(cell);
                             const remove = element('button','mb-remove','×');
                             remove.type = 'button';
                             remove.setAttribute('aria-label','Move '+label(id)+' to Unused boxes');
@@ -1006,7 +1076,7 @@
             }
             const next=columns.filter(col => col.length);
             if(!valid(next)||JSON.stringify(next)===JSON.stringify(draft))return;
-            past.push(draft);
+            past.push({columns:draft, showAgo:ago.checked});
             future.length=0;
             draft=next;
             syncControls();
@@ -1017,7 +1087,7 @@
             drag?.target?.classList.remove('mb-target');
         }
         function begin(e) {
-            if (!draft || drag || e.button !== 0 || !e.isPrimary || e.target.closest('.mb-remove')) return;
+            if (!draft || drag || e.button !== 0 || !e.isPrimary || e.target.closest('.mb-remove,.mb-field-settings')) return;
             const el = e.target.closest('.mb-field,.mb-unused,.mb-grip');
             if (!el) return;
             e.preventDefault();
@@ -1036,7 +1106,7 @@
                 if (Math.hypot(x-drag.x,y-drag.y) < 4) return;
                 drag.started = true;
                 const copy = drag.source.cloneNode(true);
-                copy.querySelectorAll('.mb-remove').forEach(n => n.remove());
+                copy.querySelectorAll('.mb-remove,.mb-field-settings').forEach(n => n.remove());
                 // Exclude the transient clone from osu!'s playlist and tooltip handlers.
                 copy.querySelectorAll('.js-audio--player,.js-timeago').forEach(n => n.classList.remove('js-audio--player','js-timeago'));
                 ghost.replaceChildren(copy);
@@ -1074,14 +1144,20 @@
             for (const type of ['pointerup','pointercancel','lostpointercapture']) host.addEventListener(type,finish,{signal});
         }
         list.addEventListener('click', e => {
-            if (draft && e.target.closest('.mb-layout') && !e.target.closest('.mb-remove')) {
+            if (draft && e.target.closest('.mb-layout') && !e.target.closest('.mb-remove,.mb-field-settings')) {
                 e.preventDefault();
                 e.stopPropagation();
             }
         },{capture:true,signal});
         window.addEventListener('blur',finish,{signal});
         document.addEventListener('keydown', e => {
-            if (!draft || e.target.closest('input,textarea,select,[contenteditable]')) return;
+            if (anchor && e.key === 'Escape') {
+                e.preventDefault();
+                anchor.focus({preventScroll:true});
+                closeSettings();
+                return;
+            }
+            if (!draft || (e.target !== ago && e.target.closest('input,textarea,select,[contenteditable]'))) return;
             const key = e.key.toLowerCase();
             if (key === 'escape' && drag) {
                 e.preventDefault();
@@ -1093,15 +1169,16 @@
             }
         },{signal});
         signal.addEventListener('abort', () => {
+            closeSettings();
             finish();
             for (const row of mounted.keys()) restore(row);
             tray.remove();
             heading.classList.remove('mb-editing');
             list.classList.remove('mb-editing');
         },{once:true});
-        return { close, changeCover, prepare, render, showCover, current,
+        return { close, changeCover, prepare, render, showCover, showAgo, current,
             editing: () => !!draft,
-            preferences: () => ({layoutEnabled: enabled.checked, columns: saved, images: standardImages}) };
+            preferences: () => ({layoutEnabled: enabled.checked, columns: saved, images: standardImages, showAgo:savedAgo}) };
     }
 
     async function mount(list, user, controller) {
@@ -1316,6 +1393,19 @@
             node.style.setProperty('--mb-col', column);
             node.style.setProperty('--mb-row', row);
         }
+        // Keep osu!'s <time> intact for live relative updates and its full-date tooltip.
+        function displayShortDate(age) {
+            const text = age.querySelector('time')?.textContent.trim();
+            if (text && /\s+ago$/i.test(text)) age.dataset.mbDate = text.replace(/\s+ago$/i, '');
+            else age.removeAttribute('data-mb-date');
+        }
+        const relativeDates = new MutationObserver(records => {
+            for (const record of records) {
+                const target = record.target;
+                const age = (target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement)?.closest('.play-detail__time');
+                if (age) displayShortDate(age);
+            }
+        });
         function draw() {
             hideJudgements();
             const width = list.clientWidth;
@@ -1381,6 +1471,8 @@
             empty.hidden = targets.size !== 0;
             const compact = list.hasAttribute('data-mb-compact');
             const showCover = layout.showCover();
+            relativeDates.disconnect();
+            const shorten = !custom.checked && !layout.showAgo();
             const layoutKey = JSON.stringify([layout.current(),layout.editing(),compact]);
             const firstByColumn = new Map();
             if (layout.editing()) {
@@ -1407,6 +1499,10 @@
                 const age = row.querySelector('.play-detail__time');
                 if (age) {
                     if (custom.checked) age.dataset.mbDate = printDate(results.get(id).stamp, format);
+                    else if (shorten) {
+                        displayShortDate(age);
+                        relativeDates.observe(age, {subtree:true,childList:true,characterData:true});
+                    }
                     else age.removeAttribute('data-mb-date');
                 }
                 layout.render(row, signature, withGrip, compact);
@@ -1444,6 +1540,7 @@
         resize.observe(list);
         signal.addEventListener('abort', () => {
             additions.disconnect();
+            relativeDates.disconnect();
             difficultySize.disconnect();
             resize.disconnect();
             cancelAnimationFrame(requestFrame);

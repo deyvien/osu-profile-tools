@@ -64,6 +64,10 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
   ![Rearranging a score row and removing the weighted fields](images/layout-editor.gif)
 
+  **Date settings** — Hover over the Date box, click the sliders beside **×**, then turn off **Show “ago”** to shorten relative dates across all rows. Click **Apply** to save.
+
+  ![Show “ago” enabled and disabled on the same scores](images/date-settings.png)
+
 - #### Dates and counts
 
   - **[Score Date](#score-date)** filters scores by how recently they were played and updates the total and per-key counts.
