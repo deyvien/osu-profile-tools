@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.8.1
+// @version      1.8.2
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -377,23 +377,100 @@
     const scoreId = row => row.querySelector('.play-detail__bg-link')?.pathname.split('/').pop();
     const label = key => key ? key + 'K' : 'Other';
 
-    function attachJudgements(list, results, enabled, signal) {
-        const tip = element('aside', 'mb-judgements');
-        tip.setAttribute('role', 'tooltip');
-        const cells = ['Perfect','Great','Good','OK','Meh','Miss'].map(name => {
-            const key = name.toLowerCase();
-            const cell = element('div', '');
-            const count = element('b', '');
-            cell.append(element('span', 'score-stats__stat-row--hit-' + key, name), count);
-            tip.append(cell);
-            return { key, count };
-        });
-        let active;
+    // osu!'s qTip waits 90 ms on entry, then uses jQuery fadeTo(90)
+    // with swing easing on both edges. Keep the same queue semantics in
+    // the userscript sandbox without needing access to the page's jQuery.
+    function scoreHover(list, signal, gap, build) {
+        const delay = 90, duration = 90;
+        const tips = new Map();
+        let active, timer;
+        function fade(state, entering) {
+            const start = Date.now();
+            function step() {
+                const progress = Math.max(0, Math.min(1, (Date.now() - start) / duration));
+                const swing = 0.5 - Math.cos(progress * Math.PI) / 2;
+                state.tip.style.opacity = entering ? swing : 1 - swing;
+                if (progress < 1) state.frame = requestAnimationFrame(step);
+                else if (state.queue.length) fade(state, state.queue.shift());
+                else {
+                    state.frame = 0;
+                    if (!entering) {
+                        state.tip.remove();
+                        tips.delete(state.target);
+                    }
+                }
+            }
+            step();
+        }
+        function transition(state, entering) {
+            if (state.frame) state.queue.push(entering);
+            else fade(state, entering);
+        }
         function hide() {
             if (!active) return;
+            const state = timer ? null : tips.get(active);
+            clearTimeout(timer);
+            timer = 0;
             active = null;
-            tip.remove();
+            if (state) transition(state, false);
         }
+        function show(target) {
+            if (active === target) return;
+            hide();
+            active = target;
+            timer = setTimeout(() => {
+                timer = 0;
+                const rect = target.getBoundingClientRect();
+                if (!rect.width || !rect.height || list.classList.contains('mb-editing')) return;
+                const previous = tips.get(target);
+                if (previous) return transition(previous, true);
+                const tip = build(target);
+                if (!tip) return;
+                tip.setAttribute('role', 'tooltip');
+                tip.style.opacity = 0;
+                document.body.append(tip);
+                const center = rect.left + rect.width / 2;
+                const left = Math.max(8, Math.min(center - tip.offsetWidth / 2, document.documentElement.clientWidth - tip.offsetWidth - 8));
+                const above = rect.top - tip.offsetHeight - gap;
+                tip.toggleAttribute('data-below', above < 8);
+                tip.style.left = Math.round(left) + 'px';
+                tip.style.top = Math.round(above < 8 ? rect.bottom + gap : above) + 'px';
+                tip.style.setProperty('--arrow', Math.round(center - left) + 'px');
+                const state = {target, tip, queue:[], frame:0};
+                tips.set(target, state);
+                fade(state, true);
+            }, delay);
+        }
+        for (const event of ['pointerleave','pointercancel','click']) list.addEventListener(event, hide, {signal});
+        window.addEventListener('scroll', hide, {signal, capture:true, passive:true});
+        window.addEventListener('blur', hide, {signal});
+        window.addEventListener('resize', hide, {signal});
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); }, {signal});
+        signal.addEventListener('abort', () => {
+            clearTimeout(timer);
+            for (const {tip,frame} of tips.values()) {
+                cancelAnimationFrame(frame);
+                tip.remove();
+            }
+            tips.clear();
+        }, {once:true});
+        return {show,hide};
+    }
+
+    function attachJudgements(list, results, enabled, signal) {
+        const {show,hide} = scoreHover(list, signal, 12, grade => {
+            const stats = results.get(scoreId(grade.closest('.play-detail')))?.statistics;
+            if (!stats) return;
+            const tip = element('aside', 'mb-judgements');
+            for (const name of ['Perfect','Great','Good','OK','Meh','Miss']) {
+                const key = name.toLowerCase();
+                const cell = element('div', '');
+                const count = element('b', '', (stats[key] ?? 0).toLocaleString('en-US'));
+                cell.append(element('span', 'score-stats__stat-row--hit-' + key, name), count);
+                tip.append(cell);
+            }
+            return tip;
+        });
         // Grades can sit behind osu!'s score link. Hit-test the visible grade
         // without intercepting clicks or changing the row's stacking order.
         list.addEventListener('pointermove', e => {
@@ -404,26 +481,8 @@
             const rect = grade.getBoundingClientRect();
             if (!rect.width || !rect.height || e.clientX < rect.left || e.clientX >= rect.right ||
                 e.clientY < rect.top || e.clientY >= rect.bottom) return hide();
-            if (grade === active) return;
-            const stats = results.get(scoreId(row))?.statistics;
-            if (!stats) return hide();
-            active = grade;
-            for (const {key,count} of cells) count.textContent = (stats[key] ?? 0).toLocaleString('en-US');
-            document.body.append(tip);
-            const center = rect.left + rect.width / 2;
-            const left = Math.max(8, Math.min(center - tip.offsetWidth / 2, document.documentElement.clientWidth - tip.offsetWidth - 8));
-            const above = rect.top - tip.offsetHeight - 12;
-            tip.toggleAttribute('data-below', above < 8);
-            tip.style.left = Math.round(left) + 'px';
-            tip.style.top = Math.round(above < 8 ? rect.bottom + 12 : above) + 'px';
-            tip.style.setProperty('--arrow', Math.round(center - left) + 'px');
+            show(grade);
         }, { signal, passive:true });
-        for (const event of ['pointerleave','pointerdown','pointercancel']) list.addEventListener(event, hide, {signal});
-        window.addEventListener('scroll', hide, {signal, capture:true, passive:true});
-        window.addEventListener('blur', hide, {signal});
-        window.addEventListener('resize', hide, {signal});
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); }, {signal});
-        signal.addEventListener('abort', hide, {once:true});
         return hide;
     }
 
@@ -997,38 +1056,25 @@
             originalTitles.set(root,source);
             currentLink.replaceWith(link);
         }
-        // A stacked title can truncate either line. Use the same rendered
-        // strings for the full tooltip and order them as they appear on screen.
-        const titleTip = element('div','mb-title-tip qtip qtip-default tooltip-default');
-        titleTip.setAttribute('role','tooltip');
-        const hideTitle = () => titleTip.remove();
-        list.addEventListener('pointerover', e => {
-            const link = e.target.closest('.mb-layout[data-artist] .play-detail__title');
-            if (!link || draft || e.pointerType === 'touch' || link.contains(e.relatedTarget)) return;
+        // A stacked title can truncate either line. Match the two lines in the row.
+        const titleHover = scoreHover(list, signal, 8, link => {
             const lines = [link.querySelector('.mb-song'),link.querySelector('.play-detail__artist')];
             if (!lines.some(line => line.scrollWidth > line.clientWidth)) return;
             if (link.closest('.mb-layout').dataset.artist === 'above') lines.reverse();
+            const tip = element('div','mb-title-tip qtip qtip-default tooltip-default');
             const content = element('div','qtip-content');
             for (const line of lines) content.append(element('div','',line.textContent.trim()));
-            titleTip.replaceChildren(content);
-            document.body.append(titleTip);
-            const rect = link.getBoundingClientRect();
-            const center = rect.left + rect.width / 2;
-            const left = Math.max(8,Math.min(center - titleTip.offsetWidth / 2,document.documentElement.clientWidth - titleTip.offsetWidth - 8));
-            const top = rect.top - titleTip.offsetHeight - 8;
-            titleTip.toggleAttribute('data-below',top < 8);
-            titleTip.style.left = Math.round(left) + 'px';
-            titleTip.style.top = Math.round(top < 8 ? rect.bottom + 8 : top) + 'px';
-            titleTip.style.setProperty('--arrow',Math.round(center-left)+'px');
-        },{signal});
-        list.addEventListener('pointerout',e => {
-            if (titleTip.isConnected && !e.target.closest('.play-detail__title')?.contains(e.relatedTarget)) hideTitle();
-        },{signal});
-        list.addEventListener('pointerdown',hideTitle,{signal});
-        window.addEventListener('scroll',hideTitle,{signal,capture:true,passive:true});
-        window.addEventListener('blur',hideTitle,{signal});
-        window.addEventListener('resize',hideTitle,{signal});
-        document.addEventListener('keydown',e => { if (e.key === 'Escape') hideTitle(); },{signal});
+            tip.append(content);
+            return tip;
+        });
+        list.addEventListener('pointerover', e => {
+            const link = e.target.closest('.mb-layout[data-artist] .play-detail__title');
+            if (link && !draft && e.pointerType !== 'touch' && !link.contains(e.relatedTarget)) titleHover.show(link);
+        }, {signal});
+        list.addEventListener('pointerout', e => {
+            const link = e.target.closest('.mb-layout[data-artist] .play-detail__title');
+            if (link && !link.contains(e.relatedTarget)) titleHover.hide();
+        }, {signal});
         function restore(row) {
             const existing = mounted.get(row);
             if (!existing) return;
@@ -1307,7 +1353,6 @@
         },{signal});
         signal.addEventListener('abort', () => {
             closeSettings();
-            hideTitle();
             dateSize.disconnect();
             list.style.removeProperty('--mb-date-width');
             finish();
