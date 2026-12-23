@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.5.2
+// @version      1.5.3
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -170,16 +170,19 @@
  .mb-head.mb-editing .mb-panel {margin-left:12px}
  .mb-head.mb-editing .mb-tray {margin-left:8px}
 }
-[data-mb-list] .play-detail.mb-custom-row {display:flex;flex-direction:row;align-items:center;position:relative;min-width:0;min-height:43px}
-.mb-custom-row>.play-detail__group--top,.mb-custom-row .play-detail__score-detail,.mb-custom-row .play-detail__mods-pp {display:none!important}
-.mb-custom-row>.play-detail__group--bottom {display:contents!important}
-.mb-custom-row .play-detail__more {flex:none}
+/* osu! replaces the row's class list when its menu opens or closes.
+   Use the mounted layout as the source of truth for custom rows. */
+[data-mb-list] .play-detail:has(> .mb-layout) {display:flex;flex-direction:row;align-items:center;position:relative;min-width:0;min-height:43px}
+.play-detail:has(> .mb-layout) > .play-detail__group--top,
+.mb-layout + .play-detail__group--bottom :is(.play-detail__score-detail,.play-detail__mods-pp) {display:none!important}
+.mb-layout + .play-detail__group--bottom {display:contents!important}
+.mb-layout + .play-detail__group--bottom .play-detail__more {flex:none}
 .mb-layout,.mb-grips {display:grid;grid-template-columns:var(--mb-template);gap:6px;min-width:0;width:100%}
 .mb-layout {position:relative;height:43px;flex:1 1 0;border-radius:10px;background:hsl(var(--hsl-b2));color:white;pointer-events:none}
 .play-detail:hover .mb-layout {background:hsl(var(--hsl-b1))}
 .mb-editing .mb-layout:empty:after {content:"Drop a field here";position:absolute;inset:0;display:grid;place-items:center;color:#bea9b3}
 .mb-editing .mb-layout,.mb-grips,.mb-tray {touch-action:none;user-select:none;pointer-events:auto}
-.mb-has-grips {margin-top:27px!important}
+.play-detail:has(> .mb-layout > .mb-grips) {margin-top:27px!important}
 .mb-grips {position:absolute;top:-26px;left:0;height:24px}
 .mb-grip {height:24px;display:grid;place-items:center;background:none;border:0;cursor:grab;padding:0;min-width:0;color:#bba4b0}
 .mb-grip:before {content:"";width:25px;max-width:100%;height:10px;background:radial-gradient(circle,currentColor 1.3px,transparent 1.6px) 0 0/5px 5px}
@@ -783,7 +786,6 @@
                 else placeholder.remove();
             }
             existing.root.remove();
-            row.classList.remove('mb-custom-row','mb-has-grips');
             mounted.delete(row);
         }
         function prepare(row, key) {
@@ -840,12 +842,8 @@
                 }
                 root.append(group);
             }
-            if (withGrip && columns.length) {
-                row.classList.add('mb-has-grips');
-                root.append(controls);
-            }
+            if (withGrip && columns.length) root.append(controls);
             root.style.setProperty('--mb-template',widths.join(' '));
-            row.classList.add('mb-custom-row');
             row.querySelector('.play-detail__group--bottom').before(root);
         }
         function targetAt(x, y) {
