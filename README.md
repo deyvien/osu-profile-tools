@@ -42,6 +42,12 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
   ![Playing and pausing a song from its cover](images/preview.gif)
 
+- #### Grade before accuracy
+
+  Move each letter grade directly to the left of its accuracy percentage.
+
+  ![Moving grades beside accuracy in both key columns](images/grade.gif)
+
 - #### Dates and counts
 
   - **[Score Date](#score-date)** filters scores by how recently they were played and updates the total and per-key counts.

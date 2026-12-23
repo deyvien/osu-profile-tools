@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.3.1
+// @version      1.3.2
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Compare osu!mania best plays by key count and date, customize dates, cache beatmap covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -120,6 +120,13 @@
 .mb-cover button:focus-visible { outline:2px solid hsl(var(--hsl-h1)); outline-offset:-2px }
 @media(max-width:899px) { .mb-cover { width:36px; height:26px; margin-right:6px } }
 @media (min-width: 900px) {
+ /* Reuse the grade osu! already renders beside accuracy on small screens. */
+ [data-mb-grade] .play-detail__icon--main { display:none }
+ [data-mb-grade] .play-detail__icon--extra { display:block; width:40px; height:30px; margin-top:-14px }
+ [data-mb-grade] .play-detail__score-detail { width:200px }
+ [data-mb-grade][data-mb-compact] .play-detail__icon--extra { width:29px; margin-right:7px }
+ [data-mb-grade][data-mb-compact] .play-detail__score-detail { width:146px }
+ [data-mb-grade][data-mb-compact] .play-detail__score-detail-top-right { width:auto; flex:1 }
  [data-mb-grid] .play-detail__more { width:36px }
  [data-mb-compact] .play-detail__group--top { padding-left:10px; min-width:0 }
  [data-mb-compact] .play-detail__icon--main { width:29px; margin-right:7px }
@@ -142,6 +149,7 @@
  :is([data-mb-small] .play-detail,[data-mb-compact] [data-mb-crowded]) .play-detail__group--bottom { min-height:36px }
 }
 @media(max-width:899px) {
+ [data-mb-grade] .play-detail__icon--extra { width:32px; margin-top:-14px }
  [data-mb-grid] { column-gap:12px!important }
  .mb-switch { gap:10px }
 }
@@ -626,7 +634,8 @@
                 <input type="text" aria-label="Date format" class="mb-format" spellcheck="false" autocomplete="off" placeholder="Date format" title="Year (required) · YYYY or YY&#10;Month · MM or M&#10;Day (requires month) · DD or D&#10;Any order. Use one separator throughout (/ - .).">
                 <p class="mb-tip" hidden>Year (required) · YYYY or YY<br>Month · MM or M<br>Day (requires month) · DD or D<br>Any order. Use one separator throughout (/ - .).</p>
             </div>
-            <div class="mb-custom mb-images"><label>Beatmap Images<input type="checkbox" role="switch"></label></div>`;
+            <div class="mb-custom mb-images"><label>Beatmap Images<input type="checkbox" role="switch"></label></div>
+            <div class="mb-custom mb-grade"><label>Grade before accuracy<input type="checkbox" role="switch"></label></div>`;
         panel.prepend(radios, tabs);
         const empty = element('div', 'mb-empty', 'No matching scores');
         empty.hidden = true;
@@ -636,6 +645,9 @@
         const custom = panel.querySelector('[role=switch]');
         const images = panel.querySelector('.mb-images input');
         images.checked = pref.images === true;
+        const grade = panel.querySelector('.mb-grade input');
+        grade.checked = pref.grade === true;
+        grade.addEventListener('change', save, {signal});
         const refreshCovers = coverLoader(list, signal);
         images.addEventListener('change', save, {signal});
         const field = panel.querySelector('.mb-format');
@@ -664,7 +676,8 @@
             tip.hidden = ok;
         }
         function save() {
-            const settings = { split, key: selected, order: order.value, custom: custom.checked, format, images: images.checked };
+            const settings = { split, key: selected, order: order.value, custom: custom.checked, format,
+                images: images.checked, grade: grade.checked };
             try { localStorage.setItem(PREF, JSON.stringify(settings)); } catch {}
             update();
         }
@@ -762,6 +775,7 @@
             const colWidth = (width - gap * (columns - 1)) / columns;
             list.style.setProperty('--mb-cols', columns);
             list.toggleAttribute('data-mb-grid', split);
+            list.toggleAttribute('data-mb-grade', grade.checked);
             list.toggleAttribute('data-mb-compact', split && colWidth < 700);
             list.toggleAttribute('data-mb-small', split && colWidth < 408);
             const within = datePredicate(query);
@@ -870,7 +884,7 @@
             badge?.removeAttribute('data-mb-count');
             toggle.remove(); panel.remove(); more.remove(); empty.remove();
             for (const header of headers.values()) header.remove();
-            for (const key of ['list', 'grid', 'compact', 'small']) list.removeAttribute('data-mb-' + key);
+            for (const key of ['list', 'grid', 'compact', 'small', 'grade']) list.removeAttribute('data-mb-' + key);
             list.style.removeProperty('--mb-cols');
             for (const row of rows()) {
                 const link = row.querySelector('.mb-difficulty');
