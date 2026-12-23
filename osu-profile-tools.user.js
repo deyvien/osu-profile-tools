@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.5.1
+// @version      1.5.2
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -187,6 +187,11 @@
 .mb-col,.mb-tier,.mb-field {min-width:0;display:flex;align-items:center}
 .mb-col {flex-direction:column;justify-content:center;position:relative}
 .mb-tier {gap:4px;height:19px;width:100%}
+.mb-tier.mb-labels {gap:15px}
+.mb-labels .mb-field[data-id=diff] {flex:0 1 auto!important}
+.mb-labels .mb-field[data-id=date] {flex:1 0 auto!important;max-width:70%}
+.mb-labels .mb-field[data-id=date]:first-child {flex-grow:0!important}
+.mb-labels .mb-field[data-id=diff]:last-child {flex-grow:1!important}
 .mb-tier:only-child {height:43px}
 .mb-field {position:relative;justify-content:center;height:100%;color:white;overflow:hidden;border-radius:4px;line-height:1.1}
 .mb-field[data-id=title],.mb-field[data-id=diff],.mb-field[data-id=date] {justify-content:flex-start}
@@ -225,6 +230,7 @@
 [data-mb-compact] .mb-layout {gap:3px}
 [data-mb-compact] .mb-grips {gap:3px}
 [data-mb-compact] .mb-tier {gap:2px}
+[data-mb-compact] .mb-tier.mb-labels {gap:5px}
 [data-mb-compact] .mb-layout .mb-field :is(.play-detail__title,.play-detail__accuracy,.play-detail__weighted-pp) {font-size:13px}
 [data-mb-compact] .mb-layout .mb-field .play-detail__pp {font-size:14px}
 [data-mb-compact] .mb-field .play-detail__icon--main {width:29px}
@@ -807,6 +813,9 @@
                 }
                 for (const tier of column) {
                     const band = element('div','mb-tier');
+                    if (tier.length === 2 && tier.includes('diff') && tier.includes('date')) {
+                        band.classList.add('mb-labels');
+                    }
                     for (const id of tier) {
                         const cell = element('div','mb-field');
                         cell.dataset.id = id;
@@ -866,31 +875,32 @@
             });
             // A gap inside a row belongs to the adjacent fields. Only the space
             // between entire columns creates a new column.
+            const halfGap = tier ? parseFloat(getComputedStyle(tier).columnGap) / 2 : 0;
             const tile=tier&&[...tier.children].find(n=>{
                 const r=n.getBoundingClientRect();
-                return x>=r.left-(n.previousElementSibling?2.5:0)&&x<=r.right+(n.nextElementSibling?2.5:0);
+                return x>=r.left-(n.previousElementSibling?halfGap:0)&&x<=r.right+(n.nextElementSibling?halfGap:0);
             });
             const r=tile?.getBoundingClientRect();
             const above=tile&&y<=r.top+r.height*.25;
             const below=tile&&y>=r.bottom-r.height*.25;
-            const gripStack=drag.whole&&draft[drag.col].flat().length===1&&(above||below);
-            if(inGap||(drag.whole&&!gripStack)||(!tile&&y<rowRect.top)){
+            const sideZone=tile && Math.min(32,Math.max(12,r.width*.22));
+            const beside=tile && !above && !below && (x<=r.left+sideZone||x>=r.right-sideZone);
+            const singleGrip=drag.whole && drag.id && (above||below||(beside&&draft[i].length===2));
+            if(inGap||(drag.whole&&!singleGrip)||(!tile&&y<rowRect.top)){
                 if(drag.col!==-1&&(drag.whole||draft[drag.col].flat().length===1)&&(gap===drag.col||gap===drag.col+1))return null;
 
                 return {type:'insert',gap,bar:[edges[gap]-1.5,rowRect.top,3,rowRect.height]};
             }
             if(!tile||tile.dataset.id===drag.id)return null;
             const id=tile.dataset.id, col=draft[i];
-            const sideZone=Math.min(32,Math.max(12,r.width*.22));
-            if(!above&&!below&&(x<=r.left+sideZone||x>=r.right-sideZone)){
-                // Check the row below after lifting the dragged box.
-                const lower=col[col.findIndex(row => row.includes(id))+1];
-                if(!lower?.some(field=>field!==drag.id))return null;
+            if(beside){
+                // Either tier can accept a neighbor if the opposite tier survives the move.
+                if(!col.some(row => !row.includes(id) && row.some(field => field !== drag.id)))return null;
                 const before=x<r.left+r.width/2;
                 const neighbour=before?tile.previousElementSibling:tile.nextElementSibling;
                 if(neighbour?.dataset.id===drag.id)return null;
                 const edge=before?r.left:r.right;
-                const lineX=edge+(neighbour?(before?-2.5:2.5):(before?2:-2));
+                const lineX=edge+(neighbour?(before?-halfGap:halfGap):(before?2:-2));
                 return {type:'beside',col:i,id,before,tile,
                         
                         bar:[lineX-1.5,r.top+3,3,r.height-6]};
@@ -911,10 +921,12 @@
                     return {type:'swap',id,tile,bar:mark};
                 }
             }
+            // An unused field has no original slot to receive a displaced field.
+            if (drag.col < 0) return null;
             return {type:'swap',id,tile};
         }
         function move(source,dest) {
-            if(!draft||drag)return;
+            if(!draft||drag || (dest.type === 'swap' && source.col < 0))return;
             const columns=draft.map(c=>c.map(row => row.slice()));
             if(dest.type==='swap'){
                 for(const col of columns)for(const row of col)for(let k=0;k<row.length;k++){

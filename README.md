@@ -50,9 +50,11 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
   Turn **Layout Editor** off to hide its button and use the standard layout. Turn it back on to restore your saved arrangement.
 
-  Drag a field in any score to rearrange all rows. Drop in the center to swap, in a gap to insert a column, or at the top or bottom to stack. Drop beside the upper field of a stack to group fields horizontally.
+  Drag a field in any score to rearrange all rows. Drop in a gap to insert a column or at the top or bottom to stack. Drop on the left or right edge of either row in a stack to add a neighbor.
 
-  Drag the dotted grip to move a column. Click **×** to remove a field and drag it back from **Unused boxes**. Use **Undo** or **Redo** while editing, then **Apply** to save or **Cancel** to discard.
+  Drag the dotted grip to move a column. Click **×** to remove a field. Drag it back from **Unused boxes** to an edge or gap. Center drops swap two visible fields only.
+
+  Use **Undo** or **Redo** while editing, then **Apply** to save or **Cancel** to discard.
 
   ![Rearranging a score row and removing the weighted fields](images/layout-editor.gif)
 
