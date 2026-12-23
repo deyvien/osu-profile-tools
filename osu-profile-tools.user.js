@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.5.0
+// @version      1.5.1
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -684,8 +684,9 @@
         let saved = valid(pref.columns) ? pref.columns : pref.grade === true ? defaults(true) : null;
         let draft = null, drag = null;
         const past = [], future = [], mounted = new Map();
-        const tools = element('div', 'mb-layout-tools');
+        const tools = element('div', 'mb-layout-tools mb-custom');
         tools.innerHTML = `
+            <label>Layout Editor<input type="checkbox" role="switch" class="mb-layout-enabled"></label>
             <button type="button" class="mb-edit" aria-pressed="false"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="2.5" width="15" height="13" rx="2"/><path d="M7 3v12M7 9h9"/></svg>Layout Editor (WYSIWYG)</button>
             <div class="mb-actions" hidden><button type="button">Cancel</button><button type="button" class="mb-apply">Apply</button></div>
             <div class="mb-history" hidden>
@@ -694,12 +695,24 @@
             </div>`;
         panel.append(tools);
         const [edit, cancel, apply, undo, redo] = tools.querySelectorAll('button');
+        const enabled = tools.querySelector('.mb-layout-enabled');
+        enabled.checked = pref.layoutEnabled !== false;
+        edit.hidden = !enabled.checked;
+        // Removing a cover in the editor must not change the standard view.
+        let standardImages = images.checked;
         const tray = element('aside','mb-tray');
         tray.hidden = true;
         heading.append(tray);
         const line = element('div','mb-layout-line'), ghost = element('div','mb-layout-ghost');
-        const current = () => draft ?? saved;
-        const showCover = () => current()?.flat(2).includes('cover') ?? images.checked;
+        const current = () => enabled.checked ? (draft ?? saved) : null;
+        const showCover = () => current()?.flat(2).includes('cover') ?? standardImages;
+        images.checked = showCover();
+        enabled.onchange = () => {
+            if (!enabled.checked) close(false);
+            edit.hidden = !enabled.checked;
+            images.checked = showCover();
+            save();
+        };
         function syncControls() {
             for (const group of tools.querySelectorAll('div')) group.hidden = !draft;
             edit.setAttribute('aria-pressed', String(!!draft));
@@ -734,6 +747,7 @@
             if (commit) save();
         }
         edit.onclick = () => {
+            if (!enabled.checked) return;
             if (draft) return close(false);
             draft = saved ?? defaults();
             syncControls();
@@ -749,7 +763,8 @@
         undo.onclick = () => history(past, future);
         redo.onclick = () => history(future, past);
         function changeCover() {
-            if (!saved || draft) return;
+            standardImages = images.checked;
+            if (!enabled.checked || !saved || draft) return;
             const cols = saved.map(c => c.map(r => r.filter(id => id !== 'cover')).filter(r => r.length)).filter(c => c.length);
             if (images.checked) cols.splice(cols[0]?.[0][0] === 'grade' ? 1 : 0, 0, single('cover'));
             saved = cols;
@@ -1018,7 +1033,8 @@
             list.classList.remove('mb-editing');
         },{once:true});
         return { close, changeCover, prepare, render, showCover, current,
-            editing: () => !!draft, saved: () => saved };
+            editing: () => !!draft,
+            preferences: () => ({layoutEnabled: enabled.checked, columns: saved, images: standardImages}) };
     }
 
     async function mount(list, user, controller) {
@@ -1138,7 +1154,7 @@
         }
         function save() {
             const settings = { view, key: selected, order: order.value, custom: custom.checked, format,
-                images: images.checked, columns: layout.saved() };
+                ...layout.preferences() };
             try { localStorage.setItem(PREF, JSON.stringify(settings)); } catch {}
             update();
         }
