@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         osu!mania — Best Performance by Keys
 // @namespace    https://osu.ppy.sh/
-// @version      1.2.0
-// @homepageURL  https://deyvien.github.io/osu-mania-best-by-keys/
+// @version      1.2.1
+// @homepageURL  https://github.com/deyvien/osu-mania-best-by-keys
 // @description  Compare osu!mania best plays by key count, filter and sort by date, and customize date formats.
 // @match        https://osu.ppy.sh/*
 // @run-at       document-idle
@@ -60,7 +60,7 @@
 [data-mb-list]:not([data-mb-grid])>.play-detail { grid-row:var(--mb-row); min-width:0; margin:1px 0 }
 /* osu! binds the timestamp tooltip to <time>. Keep it over the formatted text. */
 [data-mb-list] .play-detail__time[data-mb-date] { position:relative }
-[data-mb-list] .play-detail__time[data-mb-date] time { position:absolute; inset:0; font-size:0; overflow:hidden; pointer-events:auto }
+[data-mb-list] .play-detail__time[data-mb-date] time { position:absolute; inset:0; font-size:0; overflow:hidden; pointer-events:auto; cursor:text }
 [data-mb-list] .play-detail__time[data-mb-date]::after { content:attr(data-mb-date); font-variant-numeric:tabular-nums; pointer-events:none }
 .mb-head .title__count[data-mb-count] { font-size:0 }
 .mb-head .title__count[data-mb-count]::after { content:attr(data-mb-count); font-size:12px }
@@ -279,10 +279,10 @@
             <div>
                 <div class="mb-query">
                     <i class="fas fa-search" aria-hidden="true"></i>
-                    <input type="text" aria-label="Filter by score age" placeholder="days&lt;30" spellcheck="false" autocomplete="off" title="Try days&lt;30, weeks&gt;2, months&lt;6 or years&gt;1">
+                    <input type="text" aria-label="Filter by score age" placeholder="Filter by age" spellcheck="false" autocomplete="off" title="Unit · Operator · Amount&#10;day(s), week(s), month(s), year(s)&#10;&lt;  &lt;=  &gt;  &gt;=&#10;Whole number from 0">
                     <button class="mb-clear" type="button" aria-label="Clear date filter" hidden><i class="fas fa-times"></i></button>
                 </div>
-                <p class="mb-tip" hidden>Try days&lt;30, weeks&gt;2, months&lt;6 or years&gt;1.</p>
+                <p class="mb-tip" hidden>Unit · Operator · Amount<br>day(s), week(s), month(s), year(s)<br>&lt; &nbsp; &lt;= &nbsp; &gt; &nbsp; &gt;=<br>Whole number from 0</p>
             </div>
             <label class="mb-order">Order by date
                 <span class="mb-select">
@@ -297,8 +297,8 @@
             </label>
             <div class="mb-custom">
                 <label>Custom date format<input type="checkbox" role="switch"></label>
-                <input type="text" aria-label="Date format" class="mb-format" spellcheck="false" autocomplete="off" placeholder="YYYY/MM/DD" title="Use YYYY or YY, M or MM, D or DD. Separate with /, - or .">
-                <p class="mb-tip" hidden>Include a year. Days require a month. Try YYYY, M/YY or DD-MM-YYYY.</p>
+                <input type="text" aria-label="Date format" class="mb-format" spellcheck="false" autocomplete="off" placeholder="Date format" title="Year (required) · YYYY or YY&#10;Month · MM or M&#10;Day (requires month) · DD or D&#10;Any order. Use one separator throughout (/ - .).">
+                <p class="mb-tip" hidden>Year (required) · YYYY or YY<br>Month · MM or M<br>Day (requires month) · DD or D<br>Any order. Use one separator throughout (/ - .).</p>
             </div>`;
         panel.prepend(radios, tabs);
         const empty = element('div', 'mb-empty', 'No matching scores');
