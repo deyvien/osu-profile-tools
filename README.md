@@ -14,7 +14,7 @@ A Tampermonkey userscript for osu! profiles. No API key required.
 
 ### Best Performance Settings
 
-On an osu!mania profile, click the sliders beside **Scores → Best Performance** to filter and sort scores by key count and date.
+On an osu!mania profile, click the sliders icon beside **Scores → Best Performance** to open the **Best Performance Settings** panel.
 
 - #### Side by side
 
