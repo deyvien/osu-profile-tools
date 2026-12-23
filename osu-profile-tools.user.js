@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.5.3
+// @version      1.6.0
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -58,6 +58,13 @@
 .mb-query:has([aria-invalid=true]),.mb-panel .mb-format[aria-invalid=true] { box-shadow:inset 0 0 0 1px #f88 }
 .mb-tip { font-size:12px; color:#ffc1d8; margin:5px 0 0; font-weight:400 }
 .mb-empty { padding:12px 0; text-align:center; color:hsl(var(--hsl-f1)) }
+.mb-judgements { position:fixed; z-index:10000; display:flex; align-items:center; box-sizing:border-box; width:360px; max-width:calc(100vw - 16px); padding:11px 12px; border-radius:11px; background:hsl(var(--hsl-b5)); color:white; box-shadow:0 3px 13px #0008; pointer-events:none; line-height:1.2; font-family:Torus,sans-serif }
+.mb-judgements::after { position:absolute; bottom:-6px; left:calc(var(--arrow) - 6px); width:12px; height:12px; content:""; background:inherit; transform:rotate(45deg) }
+.mb-judgements[data-below]::after { top:-6px; bottom:auto }
+.mb-judgements div { flex:1 1 56px; min-width:0; text-align:center }
+.mb-judgements div+div { border-left:1px solid #ffffff18 }
+.mb-judgements span { font-size:min(12px,3.3vw); font-weight:600 }
+.mb-judgements b { display:block; font-size:min(17px,4.3vw); font-weight:600; margin-top:4px }
 [data-mb-list]:not([data-mb-grid]) { display:grid; grid-template-columns:minmax(0,1fr) }
 [data-mb-list]:not([data-mb-grid])>.play-detail { grid-row:var(--mb-row); min-width:0; margin:1px 0 }
 /* osu! binds the timestamp tooltip to <time>. Keep it over the formatted text. */
@@ -275,7 +282,7 @@
                 if (!Number.isFinite(stamp)) throw new Error('Missing score date');
                 const set = score.beatmapset;
                 const cover = set?.covers?.['list@2x'] || set?.covers?.list;
-                results.set(id, { id, key: keysFor(score), stamp,
+                results.set(id, { id, key: keysFor(score), stamp, statistics: score.statistics,
                     cover: validCover(cover) ? cover : null,
                     preview: set?.preview_url, title: set?.title });
             }
@@ -342,6 +349,56 @@
 
     const scoreId = row => row.querySelector('.play-detail__bg-link')?.pathname.split('/').pop();
     const label = key => key ? key + 'K' : 'Other';
+
+    function attachJudgements(list, results, enabled, signal) {
+        const tip = element('aside', 'mb-judgements');
+        tip.setAttribute('role', 'tooltip');
+        const cells = ['Perfect','Great','Good','OK','Meh','Miss'].map(name => {
+            const key = name.toLowerCase();
+            const cell = element('div', '');
+            const count = element('b', '');
+            cell.append(element('span', 'score-stats__stat-row--hit-' + key, name), count);
+            tip.append(cell);
+            return { key, count };
+        });
+        let active;
+        function hide() {
+            if (!active) return;
+            active = null;
+            tip.remove();
+        }
+        // Grades can sit behind osu!'s score link. Hit-test the visible grade
+        // without intercepting clicks or changing the row's stacking order.
+        list.addEventListener('pointermove', e => {
+            if (!enabled.checked || e.buttons || e.pointerType === 'touch' || list.classList.contains('mb-editing')) return hide();
+            const row = e.target.closest('.play-detail');
+            const grade = row?.querySelector('.play-detail__icon--main .score-rank');
+            if (!grade) return hide();
+            const rect = grade.getBoundingClientRect();
+            if (!rect.width || !rect.height || e.clientX < rect.left || e.clientX >= rect.right ||
+                e.clientY < rect.top || e.clientY >= rect.bottom) return hide();
+            if (grade === active) return;
+            const stats = results.get(scoreId(row))?.statistics;
+            if (!stats) return hide();
+            active = grade;
+            for (const {key,count} of cells) count.textContent = (stats[key] ?? 0).toLocaleString('en-US');
+            document.body.append(tip);
+            const center = rect.left + rect.width / 2;
+            const left = Math.max(8, Math.min(center - tip.offsetWidth / 2, document.documentElement.clientWidth - tip.offsetWidth - 8));
+            const above = rect.top - tip.offsetHeight - 12;
+            tip.toggleAttribute('data-below', above < 8);
+            tip.style.left = Math.round(left) + 'px';
+            tip.style.top = Math.round(above < 8 ? rect.bottom + 12 : above) + 'px';
+            tip.style.setProperty('--arrow', Math.round(center - left) + 'px');
+        }, { signal, passive:true });
+        for (const event of ['pointerleave','pointerdown','pointercancel']) list.addEventListener(event, hide, {signal});
+        window.addEventListener('scroll', hide, {signal, capture:true, passive:true});
+        window.addEventListener('blur', hide, {signal});
+        window.addEventListener('resize', hide, {signal});
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); }, {signal});
+        signal.addEventListener('abort', hide, {once:true});
+        return hide;
+    }
 
     function difficultyLabel(original, key) {
         if (!key) return original;
@@ -1123,7 +1180,8 @@
                 <input type="text" aria-label="Date format" class="mb-format" spellcheck="false" autocomplete="off" placeholder="Date format" title="Year (required) · YYYY or YY&#10;Month · MM or M&#10;Day (requires month) · DD or D&#10;Any order. Use one separator throughout (/ - .).">
                 <p class="mb-tip" hidden>Year (required) · YYYY or YY<br>Month · MM or M<br>Day (requires month) · DD or D<br>Any order. Use one separator throughout (/ - .).</p>
             </div>
-            <div class="mb-custom mb-images"><label>Beatmap Images<input type="checkbox" role="switch"></label></div>`;
+            <div class="mb-custom mb-images"><label>Beatmap Images<input type="checkbox" role="switch"></label></div>
+            <div class="mb-custom mb-hover"><label>Judgement Hover<input type="checkbox" role="switch"></label></div>`;
         panel.prepend(radios, tabs);
         const empty = element('div', 'mb-empty', 'No matching scores');
         empty.hidden = true;
@@ -1133,6 +1191,10 @@
         const custom = panel.querySelector('[role=switch]');
         const images = panel.querySelector('.mb-images input');
         images.checked = pref.images === true;
+        const hover = panel.querySelector('.mb-hover input');
+        hover.checked = pref.judgementHover === true;
+        const hideJudgements = attachJudgements(list, results, hover, signal);
+        hover.addEventListener('change', save, {signal});
         const layout = createLayoutEditor({list,heading,panel,signal,pref,images,update,save});
         const refreshCovers = coverLoader(list, signal);
         images.addEventListener('change', () => { layout.changeCover(); save(); }, {signal});
@@ -1164,7 +1226,7 @@
         }
         function save() {
             const settings = { view, key: selected, order: order.value, custom: custom.checked, format,
-                ...layout.preferences() };
+                judgementHover: hover.checked, ...layout.preferences() };
             try { localStorage.setItem(PREF, JSON.stringify(settings)); } catch {}
             update();
         }
@@ -1255,6 +1317,7 @@
             node.style.setProperty('--mb-row', row);
         }
         function draw() {
+            hideJudgements();
             const width = list.clientWidth;
             if (!width) return;
             const narrow = window.innerWidth < 900;

@@ -40,6 +40,12 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
   ![Turning on Beatmap Images in Side by side](images/beatmaps.gif)
 
+- #### Judgement Hover
+
+  Turn on **Judgement Hover** and hover over a letter grade to see that score’s Perfect, Great, Good, OK, Meh and Miss counts.
+
+  ![Six judgement counts above an S grade](images/judgement-hover.png)
+
 - #### Song previews
 
   Click a cover to play or pause a preview in osu!’s player. Click another cover to switch songs. The floating player has rounded corners.
@@ -74,7 +80,7 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
 - #### Saved preferences
 
-  The script remembers your layout, key count, sort order, date format and Beatmap Images setting. The Score Date filter resets when you open another profile.
+  The script remembers your layout, key count, sort order, date format, Beatmap Images and Judgement Hover settings. The Score Date filter resets when you open another profile.
 
 - #### Score Date
 
