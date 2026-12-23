@@ -2,9 +2,14 @@
 
 Compare up to 200 best plays across all key counts on an osu!mania profile. No API key required.
 
-**[Install userscript](https://raw.githubusercontent.com/deyvien/osu-profile-tools/main/osu-profile-tools.user.js)** · [Download .user.js](https://github.com/deyvien/osu-profile-tools/releases/latest/download/osu-profile-tools.user.js) · [Download ZIP](https://github.com/deyvien/osu-profile-tools/releases/latest/download/osu-profile-tools.zip)
+## Installation
 
-Install [Tampermonkey for Firefox](https://www.tampermonkey.net/), then open the userscript link or import the ZIP under **Dashboard → Utilities**. Reload the profile and click the sliders beside **Scores → Best Performance**.
+1. Install [Tampermonkey](https://www.tampermonkey.net/).
+2. Allow Tampermonkey to run userscripts if prompted.
+3. Open [osu! Profile Tools](https://raw.githubusercontent.com/deyvien/osu-profile-tools/main/osu-profile-tools.user.js) and click **Install** in Tampermonkey.
+4. Open or refresh an osu!mania profile, then click the sliders beside **Scores → Best Performance**.
+
+[Download .user.js](https://github.com/deyvien/osu-profile-tools/releases/latest/download/osu-profile-tools.user.js) · [Download ZIP](https://github.com/deyvien/osu-profile-tools/releases/latest/download/osu-profile-tools.zip)
 
 Upgrading from **Best Performance by Keys**? Disable the old script before installing this one. Your saved preferences carry over in the same browser.
 
