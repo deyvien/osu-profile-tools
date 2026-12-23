@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.3.2
+// @version      1.4.0
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
-// @description  Compare osu!mania best plays by key count and date, customize dates, cache beatmap covers and preview songs.
+// @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
 // @run-at       document-idle
 // @grant        GM_xmlhttpRequest
@@ -110,6 +110,9 @@
 #mb-cache .mb-tip {margin-top:10px}
 @media(max-width:1100px){ #mb-cache {margin-left:6px;margin-right:10px} }
 .mb-more:disabled { opacity:.6 }
+.audio-player-floating .audio-player--main { border-radius:10px }
+.audio-player--main .audio-player__button--prev { border-radius:10px 0 0 10px }
+.audio-player--main .audio-player__autoplay-button { border-radius:0 10px 10px 0 }
 .mb-cover { position:relative; flex:none; width:58px; height:33px; margin-right:10px; border-radius:4px; overflow:hidden; background:hsl(var(--hsl-b5)); pointer-events:auto; z-index:1 }
 :is([data-mb-compact], [data-mb-small]) .mb-cover { width:41px; height:29px; margin-right:7px }
 .mb-cover img,.mb-cover button { display:block; width:100%; height:100%; object-fit:cover }
@@ -153,6 +156,88 @@
  [data-mb-grid] { column-gap:12px!important }
  .mb-switch { gap:10px }
 }
+
+/* Inline layout. The options and history stay in the existing settings panel. */
+.mb-layout-tools {display:grid;gap:9px;border-top:1px solid #604f57;padding-top:14px}
+.mb-layout-tools>div {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mb-layout-tools button,.mb-tray button {font:inherit;font-weight:600;border:none;border-radius:25px;color:white;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:0;background:hsl(var(--hsl-b2));height:32px}
+.mb-layout-tools button:enabled:hover,.mb-tray button:hover {background:hsl(var(--hsl-b1))}
+.mb-layout-tools button:disabled {opacity:.45;cursor:default}
+.mb-layout-tools .mb-edit {font-size:12px}
+.mb-layout-tools .mb-edit[aria-pressed=true] {background:#573746;color:#ff98c6;box-shadow:inset 0 0 0 1px #b95888}
+.mb-layout-tools .mb-apply {background:hsl(var(--hsl-h1));color:#281a21}
+.mb-layout-tools .mb-apply:hover:enabled {background:#ff98c6}
+.mb-layout-tools svg {width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.mb-tray {position:absolute;top:2px;left:calc(100% + 65px);width:184px;z-index:12;background:hsl(var(--hsl-b4));border:1px solid transparent;border-radius:12px;padding:16px;line-height:1.25;font-size:15px;font-weight:600;color:white;text-align:left;pointer-events:auto}
+.mb-tray button {width:100%;margin-top:7px;border-radius:6px;font-size:13px;font-weight:400;cursor:grab;touch-action:none}
+.mb-tray[hidden],.mb-grips[hidden] {display:none!important}
+.mb-tray.mb-over {border-color:#ff81b9}
+@media(max-width:1479px){
+ .mb-head.mb-editing {align-items:flex-start}
+ .mb-head.mb-editing .mb-panel,.mb-head.mb-editing .mb-tray {position:relative;left:auto;right:auto;top:0;max-height:none;overflow:visible;box-shadow:none;flex:none;padding:12px;gap:8px}
+ .mb-head.mb-editing .mb-panel {margin-left:12px}
+ .mb-head.mb-editing .mb-tray {margin-left:8px}
+}
+[data-mb-list] .play-detail.mb-custom-row {display:flex;flex-direction:row;align-items:center;position:relative;min-width:0;min-height:43px}
+.mb-custom-row>.play-detail__group--top,.mb-custom-row .play-detail__score-detail,.mb-custom-row .play-detail__mods-pp {display:none!important}
+.mb-custom-row>.play-detail__group--bottom {display:contents!important}
+.mb-custom-row .play-detail__more {flex:none}
+.mb-layout,.mb-grips {display:grid;grid-template-columns:var(--mb-template);gap:6px;min-width:0;width:100%}
+.mb-layout {position:relative;height:43px;flex:1 1 0;border-radius:10px;background:hsl(var(--hsl-b2));color:white;pointer-events:none}
+.play-detail:hover .mb-layout {background:hsl(var(--hsl-b1))}
+.mb-editing .mb-layout:empty:after {content:"Drop a field here";position:absolute;inset:0;display:grid;place-items:center;color:#bea9b3}
+.mb-editing .mb-layout,.mb-grips,.mb-tray {touch-action:none;user-select:none;pointer-events:auto}
+.mb-has-grips {margin-top:27px!important}
+.mb-grips {position:absolute;top:-26px;left:0;height:24px}
+.mb-grip {height:24px;display:grid;place-items:center;background:none;border:0;cursor:grab;padding:0;min-width:0;color:#bba4b0}
+.mb-grip:before {content:"";width:25px;max-width:100%;height:10px;background:radial-gradient(circle,currentColor 1.3px,transparent 1.6px) 0 0/5px 5px}
+.mb-grip:hover {color:#ff81b9}
+.mb-col,.mb-tier,.mb-field {min-width:0;display:flex;align-items:center}
+.mb-col {flex-direction:column;justify-content:center;position:relative}
+.mb-tier {gap:4px;height:19px;width:100%}
+.mb-tier:only-child {height:43px}
+.mb-field {position:relative;justify-content:center;height:100%;color:white;overflow:hidden;border-radius:4px;line-height:1.1}
+.mb-field[data-id=title],.mb-field[data-id=diff],.mb-field[data-id=date] {justify-content:flex-start}
+.mb-col:first-child .mb-field:first-child:is([data-id=title],[data-id=diff],[data-id=date]) {padding-left:10px}
+.mb-field>* {min-width:0;max-width:100%;max-height:100%}
+.mb-field :is(.play-detail__title,.play-detail__beatmap,.play-detail__time,.play-detail__weighted-pp,.play-detail__accuracy,.play-detail__pp-weight) {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:0;width:auto}
+.mb-field .play-detail__title {display:block;font-size:14px;color:white;pointer-events:auto}
+.mb-field .play-detail__time {pointer-events:auto}
+.mb-field .play-detail__beatmap {display:block}
+.mb-field .play-detail__icon--main {display:block!important;width:40px;height:30px;margin:0!important}
+.mb-field .mb-cover {margin:0}
+.mb-field .play-detail__mods {display:flex;align-items:center;justify-content:center;background:none;padding:0!important;pointer-events:auto}
+.mb-field .mods {display:flex;flex-wrap:nowrap}
+.mb-field .play-detail__pp {display:flex;align-items:center;justify-content:center;width:100%!important;padding:0 0 0 6px!important;height:100%;font-size:16px;pointer-events:auto}
+.mb-field .play-detail__pp:before {width:7px}
+.mb-field .play-detail__pp-weight {font-size:12px}
+.mb-layout .mb-field .play-detail__time {margin:0}
+.mb-layout .mb-field .mb-difficulty[data-mb-clipped] {pointer-events:auto}
+.mb-editing .mb-field {cursor:grab}
+.mb-editing .mb-field * {pointer-events:none!important}
+.mb-editing .mb-layout:hover .mb-field {outline:1px solid #c999b388;outline-offset:-1px}
+.mb-editing .mb-field:is(:hover,:focus-within) {outline:1px solid #ff81b9!important;outline-offset:-1px}
+.mb-remove {position:absolute;top:0;right:0;z-index:4;width:15px;height:15px;border:0;border-radius:4px;display:grid;place-items:center;padding:0;background:#382e33;color:#fff;font:15px/15px Arial,sans-serif;opacity:0;cursor:pointer}
+.mb-editing .mb-field:is(:hover,:focus-within) .mb-remove {pointer-events:auto!important;opacity:1}
+.mb-remove:hover {color:#ff81b9}
+.mb-lifted {opacity:.45}
+.mb-field.mb-target {outline:2px solid #ff81b9!important;outline-offset:-2px}
+.mb-layout-line,.mb-layout-ghost {position:fixed;z-index:100000;pointer-events:none!important;background:#ff81b9;border-radius:4px}
+.mb-layout-line:before,.mb-layout-line:after {content:"";position:absolute;width:7px;height:7px;background:inherit;border-radius:50%;left:-2px;top:-2px}
+.mb-layout-line:after {top:calc(100% - 5px);left:calc(100% - 5px)}
+.mb-layout-ghost {display:flex;align-items:center;justify-content:center;overflow:hidden;max-width:260px;padding:4px 8px;min-height:30px;border:1px solid #ff81b9;background:#54454c;box-shadow:0 4px 14px #0006;color:white;font:14px Torus,sans-serif}
+.mb-layout-ghost * {pointer-events:none!important}
+.mb-layout-ghost .mb-remove {display:none}
+.mb-layout-ghost .mb-field {height:32px}
+.mb-layout-ghost .mb-col {width:100%}
+[data-mb-compact] .mb-layout {gap:3px}
+[data-mb-compact] .mb-grips {gap:3px}
+[data-mb-compact] .mb-tier {gap:2px}
+[data-mb-compact] .mb-layout .mb-field :is(.play-detail__title,.play-detail__accuracy,.play-detail__weighted-pp) {font-size:13px}
+[data-mb-compact] .mb-layout .mb-field .play-detail__pp {font-size:14px}
+[data-mb-compact] .mb-field .play-detail__icon--main {width:29px}
+[data-mb-compact] .mb-field .mod {font-size:16px}
+
 `;
     document.head.append(styles);
 
@@ -257,18 +342,32 @@
     const scoreId = row => row.querySelector('.play-detail__bg-link')?.pathname.split('/').pop();
     const label = key => key ? key + 'K' : 'Other';
 
-    function enableDifficultyTooltip(row, observer) {
+    function difficultyLabel(original, key) {
+        if (!key) return original;
+        const prefix = /^\s*(?:\[\s*(\d{1,2})\s*k\s*\]|\(\s*(\d{1,2})\s*k\s*\)|(\d{1,2})\s*k(?=\s|[-:|]))\s*(?:[-:|]\s*)?/i.exec(original);
+        if (!prefix || Number(prefix[1] || prefix[2] || prefix[3]) !== key) return original;
+        return original.slice(prefix[0].length).trim() || original;
+    }
+
+    function enableDifficultyTooltip(row, observer, key) {
         const name = row.querySelector('.play-detail__beatmap');
         const score = row.querySelector('.play-detail__bg-link[href]');
-        if (!name || !score || name.childElementCount || !name.textContent.trim()) return;
+        if (!name || !score || !name.textContent.trim()) return;
         // osu!'s own hover handler checks overflow on this class. Preserve the
         // score link underneath the label, including middle and modified clicks.
-        const link = element('a', 'mb-difficulty u-ellipsis-overflow');
-        link.href = score.href;
-        link.tabIndex = -1;
-        link.append(...name.childNodes);
-        name.append(link);
-        observer.observe(link);
+        let link = name.querySelector('.mb-difficulty');
+        if (!link) {
+            if (name.childElementCount) return;
+            link = element('a', 'mb-difficulty u-ellipsis-overflow');
+            link.href = score.href;
+            link.tabIndex = -1;
+            link.dataset.fullName = name.textContent;
+            link.append(...name.childNodes);
+            name.append(link);
+            observer.observe(link);
+        }
+        const text = difficultyLabel(link.dataset.fullName, key);
+        if (link.textContent !== text) link.firstChild.nodeValue = text;
     }
 
     const validCover = url => typeof url === 'string' &&
@@ -560,6 +659,383 @@
         return refresh;
     }
 
+    // Each layout contains ordered columns, each with one or two rows of field IDs.
+    // Keep React's original nodes so links, time tooltips, audio and menus still work.
+    function createLayoutEditor({ list, heading, panel, signal, pref, images, grade, update, save }) {
+        const fields = {
+            grade: ['Grade', '.play-detail__icon--main', 56, 30],
+            cover: ['Cover', '.mb-cover', 64, 39],
+            title: ['Title by Artist', '.play-detail__title', 354, 122],
+            diff: ['Difficulty', '.play-detail__beatmap', 178, 64],
+            date: ['Date', '.play-detail__time', 108, 60],
+            mods: ['Mods', '.play-detail__mods', 74, 48],
+            acc: ['Accuracy', '.play-detail__accuracy', 72, 51],
+            weighted: ['Weighted PP', '.play-detail__weighted-pp', 82, 45],
+            weight: ['Weight (%)', '.play-detail__pp-weight', 151, 96],
+            pp: ['PP', '.play-detail__pp', 101, 58]
+        };
+        const single = id => [[id]];
+        const label = id => fields[id][0];
+        function valid(columns) {
+            if (!Array.isArray(columns) || !columns.every(c => Array.isArray(c) && c.length && c.length <= 2 &&
+                c.every(r => Array.isArray(r) && r.length && r.every(id => typeof id === 'string' && Object.hasOwn(fields, id))))) return false;
+            const ids = columns.flat(2);
+            return new Set(ids).size === ids.length;
+        }
+        function defaults() {
+            const columns = [[['title'], ['diff','date']], single('mods'), [['acc','weighted'], ['weight']], single('pp')];
+            if (images.checked) columns.unshift(single('cover'));
+            columns.splice(grade.checked ? columns.length - 2 : 0, 0, single('grade'));
+            return columns;
+        }
+        let saved = valid(pref.columns) ? pref.columns : null;
+        let draft = null, drag = null;
+        const past = [], future = [], mounted = new Map();
+        const tools = element('div', 'mb-layout-tools');
+        tools.innerHTML = `
+            <button type="button" class="mb-edit" aria-pressed="false"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="2.5" width="15" height="13" rx="2"/><path d="M7 3v12M7 9h9"/></svg>Layout Editor (WYSIWYG)</button>
+            <div class="mb-actions" hidden><button type="button">Cancel</button><button type="button" class="mb-apply">Apply</button></div>
+            <div class="mb-history" hidden>
+                <button type="button" title="Ctrl + Z"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4 3 9l5 5M3 9h8q6 0 6 7"/></svg>Undo</button>
+                <button type="button" title="Ctrl + Y"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4 5 5-5 5m5-5H9q-6 0-6 7"/></svg>Redo</button>
+            </div>`;
+        panel.append(tools);
+        const [edit, cancel, apply, undo, redo] = tools.querySelectorAll('button');
+        const tray = element('aside','mb-tray');
+        tray.hidden = true;
+        heading.append(tray);
+        const line = element('div','mb-layout-line'), ghost = element('div','mb-layout-ghost');
+        const current = () => draft ?? saved;
+        const showCover = () => current()?.flat(2).includes('cover') ?? images.checked;
+        function syncControls() {
+            for (const group of tools.querySelectorAll('div')) group.hidden = !draft;
+            edit.setAttribute('aria-pressed', String(!!draft));
+            heading.classList.toggle('mb-editing', !!draft);
+            list.classList.toggle('mb-editing', !!draft);
+            images.disabled = grade.disabled = !!draft;
+            undo.disabled = !past.length;
+            redo.disabled = !future.length;
+            tray.replaceChildren();
+            const unused = draft ? Object.keys(fields).filter(id =>
+                (id !== 'cover' || images.checked || saved) && !draft.flat(2).includes(id)) : [];
+            tray.hidden = !unused.length;
+            if (unused.length) tray.append('Unused boxes');
+            for (const id of unused) {
+                const button = element('button','mb-unused',label(id));
+                button.type = 'button';
+                button.dataset.id = id;
+                tray.append(button);
+            }
+            update();
+        }
+        function close(commit) {
+            if (!draft) return;
+            finish();
+            if (commit) {
+                saved = draft;
+                const gradeCol = saved.findIndex(c => c.flat().includes('grade'));
+                const accCol = saved.findIndex(c => c.flat().includes('acc'));
+                grade.checked = gradeCol >= 0 && gradeCol+1 === accCol && saved[gradeCol].flat().length === 1;
+                images.checked = saved.flat(2).includes('cover');
+            }
+            draft = null;
+            past.length = future.length = 0;
+            syncControls();
+            if (commit) save();
+        }
+        edit.onclick = () => {
+            if (draft) return close(false);
+            draft = saved ?? defaults();
+            syncControls();
+        };
+        cancel.onclick = () => close(false);
+        apply.onclick = () => close(true);
+        function history(from, to) {
+            if (!draft || !from.length || drag) return;
+            to.push(draft);
+            draft = from.pop();
+            syncControls();
+        }
+        undo.onclick = () => history(past, future);
+        redo.onclick = () => history(future, past);
+        function changeOption(id, checked) {
+            if (!saved || draft) return;
+            const cols = saved.map(c => c.map(r => r.filter(v => v !== id)).filter(r => r.length)).filter(c => c.length);
+            if (id === 'cover') {
+                if (checked) cols.splice(cols[0]?.[0][0] === 'grade' ? 1 : 0, 0, single(id));
+            } else {
+                const acc = cols.findIndex(c => c.flat().includes('acc'));
+                cols.splice(checked && acc >= 0 ? acc : 0, 0, single('grade'));
+            }
+            saved = cols;
+        }
+        function restore(row) {
+            const existing = mounted.get(row);
+            if (!existing) return;
+            for (const [placeholder, node] of existing.nodes) {
+                if (node.isConnected || existing.root.contains(node)) placeholder.replaceWith(node);
+                else placeholder.remove();
+            }
+            existing.root.remove();
+            row.classList.remove('mb-custom-row','mb-has-grips');
+            mounted.delete(row);
+        }
+        function prepare(row, key) {
+            const existing = mounted.get(row);
+            if (existing && (existing.key !== key || !existing.root.isConnected)) restore(row);
+        }
+        function render(row, key, withGrip, compact) {
+            const columns = current();
+            if (!columns || mounted.has(row)) return;
+            const root = element('div','mb-layout');
+            const nodes = [];
+            mounted.set(row,{root, nodes, key});
+            const size = id => fields[id][compact ? 3 : 2];
+            const controls = element('div','mb-grips');
+            const widths = [];
+            for (const [index, column] of columns.entries()) {
+                const weight = Math.max(...column.map(t => t.reduce((sum,id) => sum+size(id),0)));
+                widths.push('minmax(0,' + weight + 'fr)');
+                const group = element('div','mb-col');
+                group.dataset.col = index;
+                if (withGrip) {
+                    const grip = element('button','mb-grip');
+                    grip.type = 'button';
+                    grip.setAttribute('aria-label', 'Move column ' + column.flat().map(label).join(' + '));
+                    grip.dataset.col = index;
+                    controls.append(grip);
+                }
+                for (const tier of column) {
+                    const band = element('div','mb-tier');
+                    for (const id of tier) {
+                        const cell = element('div','mb-field');
+                        cell.dataset.id = id;
+                        cell.style.flex = size(id) + ' 1 0';
+                        const part = row.querySelector(fields[id][1]);
+                        if (part) {
+                            const mark = document.createComment('mb-' + id);
+                            part.replaceWith(mark);
+                            nodes.push([mark, part]);
+                            cell.append(part);
+                        }
+                        if (draft) {
+                            const remove = element('button','mb-remove','×');
+                            remove.type = 'button';
+                            remove.setAttribute('aria-label','Move '+label(id)+' to Unused boxes');
+                            remove.onclick = () => move({id,col:index},{type:'remove'});
+                            cell.append(remove);
+                        }
+                        band.append(cell);
+                    }
+                    group.append(band);
+                }
+                root.append(group);
+            }
+            if (withGrip && columns.length) {
+                row.classList.add('mb-has-grips');
+                root.append(controls);
+            }
+            root.style.setProperty('--mb-template',widths.join(' '));
+            row.classList.add('mb-custom-row');
+            row.querySelector('.play-detail__group--bottom').before(root);
+        }
+        function targetAt(x, y) {
+            if (!tray.hidden && tray.contains(document.elementFromPoint(x,y))) {
+                return drag.col < 0 ? null : {type:'remove'};
+            }
+            const row = [...list.querySelectorAll('.mb-layout')].find(el => {
+                const r = el.getBoundingClientRect();
+                return x >= r.left-8 && x <= r.right+8 && y >= r.top-(el.querySelector('.mb-grips') ? 26 : 1) && y < r.bottom+1;
+            });
+            if (!row) return null;
+            if (!draft.length) return {type:'insert',gap:0,empty:row};
+            const rowRect=row.getBoundingClientRect();
+            const cols=[...row.querySelectorAll(':scope > .mb-col')];
+            const bounds=cols.map(n=>n.getBoundingClientRect());
+            const edges=bounds.map((r,i)=>i?(bounds[i-1].right+r.left)/2:r.left);
+            edges.push(rowRect.right);
+            const gap=edges.reduce((a,n,i)=>Math.abs(x-n)<Math.abs(x-edges[a])?i:a,0);
+            const i=bounds.findIndex(r=>x>=r.left&&x<=r.right);
+            const inGap=i<0;
+            // Give the top border a catch area on both sides, including the gap below a grip.
+            // Resolve field hits before the column strip so a near miss cannot move a column.
+            const tier=inGap?null:[...cols[i].querySelectorAll('.mb-tier')].find(row=>{
+                const r=row.getBoundingClientRect();
+                const top=row.previousElementSibling?r.top:r.top-10;
+                return y>=top && (row.nextElementSibling ? y<r.bottom : y<=r.bottom+5);
+            });
+            // A gap inside a row belongs to the adjacent fields. Only the space
+            // between entire columns creates a new column.
+            const tile=tier&&[...tier.children].find(n=>{
+                const r=n.getBoundingClientRect();
+                return x>=r.left-(n.previousElementSibling?2.5:0)&&x<=r.right+(n.nextElementSibling?2.5:0);
+            });
+            const r=tile?.getBoundingClientRect();
+            const above=tile&&y<=r.top+r.height*.25;
+            const below=tile&&y>=r.bottom-r.height*.25;
+            const gripStack=drag.whole&&draft[drag.col].flat().length===1&&(above||below);
+            if(inGap||(drag.whole&&!gripStack)||(!tile&&y<rowRect.top)){
+                if(drag.col!==-1&&(drag.whole||draft[drag.col].flat().length===1)&&(gap===drag.col||gap===drag.col+1))return null;
+
+                return {type:'insert',gap,bar:[edges[gap]-1.5,rowRect.top,3,rowRect.height]};
+            }
+            if(!tile||tile.dataset.id===drag.id)return null;
+            const id=tile.dataset.id, col=draft[i];
+            const sideZone=Math.min(32,Math.max(12,r.width*.22));
+            if(!above&&!below&&(x<=r.left+sideZone||x>=r.right-sideZone)){
+                // Check the row below after lifting the dragged box.
+                const lower=col[col.findIndex(row => row.includes(id))+1];
+                if(!lower?.some(field=>field!==drag.id))return null;
+                const before=x<r.left+r.width/2;
+                const neighbour=before?tile.previousElementSibling:tile.nextElementSibling;
+                if(neighbour?.dataset.id===drag.id)return null;
+                const edge=before?r.left:r.right;
+                const lineX=edge+(neighbour?(before?-2.5:2.5):(before?2:-2));
+                return {type:'beside',col:i,id,before,tile,
+                        
+                        bar:[lineX-1.5,r.top+3,3,r.height-6]};
+            }
+            if(above||below){
+                const same=i===drag.col;
+                const remaining=col.map(row => row.filter(v=>v!==drag.id)).filter(row => row.length);
+                const mark=[r.left,(above?r.top:r.bottom)-1.5,r.width,3];
+                // A two-box stack can be reversed directly. A full two-row group trades
+                // individual positions, keeping unrelated fields in their original slots.
+                if(remaining.length===1 && (col.length===1||col.flat().length===2)){
+                    if(same&&col.length===2&&col[above?0:1].includes(drag.id))return null;
+
+                    return {type:'stack',col:i,above,
+                            bar:[bounds[i].left,mark[1],bounds[i].width,3]};
+                }
+                if(same&&col.length===2&&col[above?1:0].includes(drag.id)&&col[above?0:1].includes(id)){
+                    return {type:'swap',id,tile,bar:mark};
+                }
+            }
+            return {type:'swap',id,tile};
+        }
+        function move(source,dest) {
+            if(!draft||drag)return;
+            const columns=draft.map(c=>c.map(row => row.slice()));
+            if(dest.type==='swap'){
+                for(const col of columns)for(const row of col)for(let k=0;k<row.length;k++){
+                    if(row[k]===source.id)row[k]=dest.id;
+                    else if(row[k]===dest.id)row[k]=source.id;
+                }
+            }else{
+                const from=columns[source.col];
+                const lifted=source.whole?from:single(source.id);
+                // Work against the original column slots until the insertion is complete.
+                if(source.col!==-1)columns[source.col]=source.whole?[]:from.map(row => row.filter(id=>id!==source.id)).filter(row => row.length);
+                if(dest.type==='insert')columns.splice(dest.gap,0,lifted);
+                else if(dest.type==='beside'){
+                    // Resolve by field after lifting, since removing the source can collapse a row.
+                    const row=columns[dest.col].find(row => row.includes(dest.id));
+                    row.splice(row.indexOf(dest.id)+(dest.before?0:1),0,source.id);
+                }
+                else if(dest.type==='stack'){
+                    const to=columns[dest.col];
+                    to.splice(dest.above?0:1,0,[source.id]);
+                }
+            }
+            const next=columns.filter(col => col.length);
+            if(!valid(next)||JSON.stringify(next)===JSON.stringify(draft))return;
+            past.push(draft);
+            future.length=0;
+            draft=next;
+            syncControls();
+        }
+        function clearHint() {
+            tray.classList.remove('mb-over');
+            line.remove();
+            drag?.target?.classList.remove('mb-target');
+        }
+        function begin(e) {
+            if (!draft || drag || e.button !== 0 || !e.isPrimary || e.target.closest('.mb-remove')) return;
+            const el = e.target.closest('.mb-field,.mb-unused,.mb-grip');
+            if (!el) return;
+            e.preventDefault();
+            const whole = el.classList.contains('mb-grip');
+            const col = Number((whole ? el : el.closest('.mb-col'))?.dataset.col ?? -1);
+            const source = whole ? el.closest('.mb-layout').children[col] : el;
+            const ids = whole ? draft[col].flat() : [el.dataset.id];
+            drag = { id: ids.length === 1 ? ids[0] : null,
+                whole, col, source, pointer:e.pointerId, x:e.clientX, y:e.clientY, owner:e.currentTarget };
+            drag.owner.setPointerCapture(e.pointerId);
+        }
+        function hint(e) {
+            if (!drag || drag.pointer !== e.pointerId) return;
+            const x = e.clientX, y = e.clientY;
+            if (!drag.started) {
+                if (Math.hypot(x-drag.x,y-drag.y) < 4) return;
+                drag.started = true;
+                const copy = drag.source.cloneNode(true);
+                copy.querySelectorAll('.mb-remove').forEach(n => n.remove());
+                // Exclude the transient clone from osu!'s playlist and tooltip handlers.
+                copy.querySelectorAll('.js-audio--player,.js-timeago').forEach(n => n.classList.remove('js-audio--player','js-timeago'));
+                ghost.replaceChildren(copy);
+                ghost.style.width = Math.min(260,Math.max(65,drag.source.offsetWidth+12))+'px';
+                document.body.append(ghost);
+                drag.source.classList.add('mb-lifted');
+            }
+            clearHint();
+            const dest = targetAt(x,y);
+            ghost.style.left = Math.min(innerWidth-ghost.offsetWidth-8,x+14)+'px';
+            ghost.style.top = Math.min(innerHeight-ghost.offsetHeight-8,y+14)+'px';
+            if (dest?.type === 'remove') tray.classList.add('mb-over');
+            drag.target = dest?.tile || dest?.empty;
+            drag.target?.classList.add('mb-target');
+            if (dest?.bar) {
+                const [left,top,width,height] = dest.bar;
+                Object.assign(line.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+                document.body.append(line);
+            }
+        }
+        function finish(e) {
+            if (!drag || (e?.pointerId != null && drag.pointer !== e.pointerId)) return;
+            const source = drag;
+            const dest = source.started && e?.type === 'pointerup' ? targetAt(e.clientX,e.clientY) : null;
+            clearHint();
+            drag = null;
+            if (source.owner.hasPointerCapture(source.pointer)) source.owner.releasePointerCapture(source.pointer);
+            source.source.classList.remove('mb-lifted');
+            ghost.remove();
+            if (dest) move(source,dest);
+        }
+        for (const host of [list,tray]) {
+            host.addEventListener('pointerdown',begin,{signal});
+            host.addEventListener('pointermove',hint,{signal});
+            for (const type of ['pointerup','pointercancel','lostpointercapture']) host.addEventListener(type,finish,{signal});
+        }
+        list.addEventListener('click', e => {
+            if (draft && e.target.closest('.mb-layout') && !e.target.closest('.mb-remove')) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        },{capture:true,signal});
+        window.addEventListener('blur',finish,{signal});
+        document.addEventListener('keydown', e => {
+            if (!draft || e.target.closest('input,textarea,select,[contenteditable]')) return;
+            const key = e.key.toLowerCase();
+            if (key === 'escape' && drag) {
+                e.preventDefault();
+                finish();
+            } else if ((e.ctrlKey || e.metaKey) && !e.altKey && ['z','y'].includes(key)) {
+                e.preventDefault();
+                if (key === 'y' || e.shiftKey) redo.click();
+                else undo.click();
+            }
+        },{signal});
+        signal.addEventListener('abort', () => {
+            finish();
+            for (const row of mounted.keys()) restore(row);
+            tray.remove();
+            heading.classList.remove('mb-editing');
+            list.classList.remove('mb-editing');
+        },{once:true});
+        return { close, changeOption, prepare, render, showCover, current,
+            editing: () => !!draft, saved: () => saved };
+    }
+
     async function mount(list, user, controller) {
         const { signal } = controller;
         const heading = list.previousElementSibling;
@@ -647,9 +1123,10 @@
         images.checked = pref.images === true;
         const grade = panel.querySelector('.mb-grade input');
         grade.checked = pref.grade === true;
-        grade.addEventListener('change', save, {signal});
+        const layout = createLayoutEditor({list,heading,panel,signal,pref,images,grade,update,save});
+        grade.addEventListener('change', () => { layout.changeOption('grade', grade.checked); save(); }, {signal});
         const refreshCovers = coverLoader(list, signal);
-        images.addEventListener('change', save, {signal});
+        images.addEventListener('change', () => { layout.changeOption('cover', images.checked); save(); }, {signal});
         const field = panel.querySelector('.mb-format');
         const originalFormat = 'YYYY/MM/DD';
         let format = typeof pref.format === 'string' && parseFormat(pref.format) || originalFormat;
@@ -660,12 +1137,13 @@
         order.value = ['asc','desc'].includes(pref.order) ? pref.order : 'default';
 
         function setOpen(open) {
+            if (!open) layout.close(false);
             panel.hidden = !open;
             toggle.setAttribute('aria-expanded', String(open));
         }
         toggle.addEventListener('click', () => setOpen(panel.hidden), { signal });
         document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && !panel.hidden) {
+            if (e.key === 'Escape' && !e.defaultPrevented && !panel.hidden) {
                 setOpen(false);
                 toggle.focus({ preventScroll: true });
             }
@@ -677,7 +1155,7 @@
         }
         function save() {
             const settings = { split, key: selected, order: order.value, custom: custom.checked, format,
-                images: images.checked, grade: grade.checked };
+                images: images.checked, grade: grade.checked, columns: layout.saved() };
             try { localStorage.setItem(PREF, JSON.stringify(settings)); } catch {}
             update();
         }
@@ -823,16 +1301,28 @@
             }
             // CSS places the existing React nodes. Never detach a score or its menu.
             empty.hidden = targets.size !== 0;
+            const compact = list.hasAttribute('data-mb-compact');
+            const showCover = layout.showCover();
+            const layoutKey = JSON.stringify([layout.current(),layout.editing(),compact]);
+            const firstByColumn = new Map();
+            if (layout.editing()) {
+                for (const [id, pos] of targets) {
+                    if (!firstByColumn.has(pos.column)) firstByColumn.set(pos.column,id);
+                }
+            }
             let available = 0;
             for (const row of rows()) {
                 const id = scoreId(row);
                 if (!results.has(id)) throw new Error('Profile scores changed during load');
                 const position = targets.get(id);
                 row.toggleAttribute('data-mb-away', !position);
-                if (!position || !images.checked) row.querySelector('.mb-cover')?.remove();
+                const withGrip = !!position && firstByColumn.get(position.column) === id;
+                const signature = layoutKey + withGrip;
+                layout.prepare(row, position ? signature : null);
+                if (!position || !showCover) row.querySelector('.mb-cover')?.remove();
                 else mountCover(row, results.get(id));
                 if (!position) continue;
-                enableDifficultyTooltip(row, difficultySize);
+                enableDifficultyTooltip(row, difficultySize, split ? results.get(id).key : 0);
                 available++;
                 place(row, position.column, position.row);
                 row.toggleAttribute('data-mb-crowded', row.querySelectorAll('.mod').length > 3);
@@ -841,8 +1331,9 @@
                     if (custom.checked) age.dataset.mbDate = printDate(results.get(id).stamp, format);
                     else age.removeAttribute('data-mb-date');
                 }
+                layout.render(row, signature, withGrip, compact);
             }
-            refreshCovers(images.checked ? [...targets]
+            refreshCovers(showCover ? [...targets]
                 .sort(([,a], [,b]) => a.row - b.row || a.column - b.column)
                 .map(([id]) => results.get(id)) : []);
             const missing = available < targets.size;
@@ -889,7 +1380,10 @@
             for (const row of rows()) {
                 const link = row.querySelector('.mb-difficulty');
                 row.querySelector('.mb-cover')?.remove();
-                if (link) link.replaceWith(...link.childNodes);
+                if (link) {
+                    link.firstChild.nodeValue = link.dataset.fullName;
+                    link.replaceWith(...link.childNodes);
+                }
                 row.removeAttribute('data-mb-away');
                 row.removeAttribute('data-mb-crowded');
                 row.style.removeProperty('--mb-col');

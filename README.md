@@ -20,7 +20,7 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
 - #### Side by side
 
-  Compare scores by key count. Each column shows its own score count.
+  Compare scores by key count. Each column shows its score count and hides the matching key count in difficulty names.
 
   ![Best Performance split into 4K and 7K columns](images/side-by-side.png)
 
@@ -38,7 +38,7 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
 - #### Song previews
 
-  Click a cover to play or pause a preview in osu!’s player. Click another cover to switch songs.
+  Click a cover to play or pause a preview in osu!’s player. Click another cover to switch songs. The floating player has rounded corners.
 
   ![Playing and pausing a song from its cover](images/preview.gif)
 
@@ -47,6 +47,14 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
   Move each letter grade directly to the left of its accuracy percentage.
 
   ![Moving grades beside accuracy in both key columns](images/grade.gif)
+
+- #### Layout Editor (WYSIWYG)
+
+  Drag a field in any score to rearrange all rows. Drop in the center to swap, in a gap to insert a column, or at the top or bottom to stack. Drop beside the upper field of a stack to group fields horizontally.
+
+  Drag the dotted grip to move a column. Click **×** to remove a field and drag it back from **Unused boxes**. Use **Undo** or **Redo** while editing, then **Apply** to save or **Cancel** to discard.
+
+  ![Rearranging a score row and removing the weighted fields](images/layout-editor.gif)
 
 - #### Dates and counts
 
