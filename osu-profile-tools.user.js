@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         osu!mania — Best Performance by Keys
+// @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.2.1
-// @homepageURL  https://github.com/deyvien/osu-mania-best-by-keys
+// @version      1.2.2
+// @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Compare osu!mania best plays by key count, filter and sort by date, and customize date formats.
 // @match        https://osu.ppy.sh/*
 // @run-at       document-idle
@@ -15,6 +15,7 @@
 (() => {
     'use strict';
     // A profile may be reached through Turbo without another document load.
+    // Keep the original guard and preference key across the name change.
     const STYLE_ID = 'mania-best-by-keys-css';
     if (document.getElementById(STYLE_ID)) return;
     const PREF = 'mania-best-by-keys-v1';
@@ -256,7 +257,7 @@
         };
         function fail(err) {
             if (!signal.aborted) {
-                console.warn('[Best Performance by Keys] Restoring native scores.', err);
+                console.warn('[osu! Profile Tools] Restoring native scores.', err);
                 controller.abort();
             }
         }
@@ -569,7 +570,7 @@
         active = { list, controller, path: location.pathname };
         mount(list, data.user.id, controller).catch(err => {
             if (!controller.signal.aborted) {
-                console.warn('[Best Performance by Keys] Using native scores.', err);
+                console.warn('[osu! Profile Tools] Using native scores.', err);
                 controller.abort();
             }
         });
