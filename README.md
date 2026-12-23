@@ -1,26 +1,41 @@
 # osu!mania — Best Performance by Keys
 
-Compare up to 200 best plays on an osu!mania profile by key count and date.
+Compare up to 200 best plays across all key counts on an osu!mania profile. The script reads scores directly from osu! and requires no API key.
 
-[View the site](https://deyvien.github.io/osu-mania-best-by-keys/) · [Install the userscript](https://deyvien.github.io/osu-mania-best-by-keys/osu-mania-best-by-keys.user.js) · [Download ZIP](https://github.com/deyvien/osu-mania-best-by-keys/releases/latest/download/osu-mania-best-by-keys.zip)
+**[Install userscript](https://raw.githubusercontent.com/deyvien/osu-mania-best-by-keys/main/osu-mania-best-by-keys.user.js)** · [Download .user.js](https://github.com/deyvien/osu-mania-best-by-keys/releases/latest/download/osu-mania-best-by-keys.user.js) · [Download ZIP](https://github.com/deyvien/osu-mania-best-by-keys/releases/latest/download/osu-mania-best-by-keys.zip)
 
-### Getting started
+Install [Tampermonkey for Firefox](https://www.tampermonkey.net/), then open the userscript link or import the ZIP under **Dashboard → Utilities**. Reload the profile and click the sliders beside **Scores → Best Performance**. To update, install the latest version over your current copy.
 
-Install [Tampermonkey for Firefox](https://www.tampermonkey.net/), open the userscript link and choose **Install**. Alternatively, import the ZIP under **Tampermonkey → Dashboard → Utilities**. Reload the profile and click the sliders beside **Scores → Best Performance**.
-
-### Features
+## Features
 
 | Control | What it does |
 | --- | --- |
-| Side by side | Groups scores by key count, lowest to highest, with a count per group. |
-| Filter by keys | Shows one key count at full width. Buttons reflect the key counts in the profile's best plays. |
-| Age filter | Try `days<30` for the last 30 days or `years>1` for plays older than a year. Use days, weeks, months or years with `<`, `>`, `<=` or `>=`. Clear with ×. |
-| Match counts | Shows matching scores out of the full list and updates each key count. |
-| Order by date | Choose oldest first, newest first or the original PP order. |
-| Custom date format | Replace relative dates with `YYYY/MM/DD`, `M/YY`, `DD-MM-YYYY` or another format. Hover for the exact timestamp. |
+| Side by side | Groups scores into columns from lowest to highest key count. |
+| Filter by keys | Shows one key count at full width. Buttons reflect the key counts in the profile’s best plays. |
+| [Filter by age](#filter-by-age) | Keeps plays newer or older than a cutoff. Clear with ×. |
+| Match counts | Shows matches out of the total and updates the count for each key group. |
+| Order by date | Ascending puts the oldest scores first. Descending puts the newest first. Default restores PP order. |
+| [Custom dates](#custom-dates) | Switches between relative time and a date format you choose. Hover for the exact timestamp. |
 | Names and menus | Hover over shortened titles or difficulties to read them in full. Score links, three-dot menus and **Show more** remain available. |
-| Preferences | Remembers the layout, key count, order and date settings locally. The sidebar starts closed and the age filter resets on a new profile. |
+| Preferences | Saves the layout, key count, order and date settings locally. The sidebar starts closed and the age filter resets on a new profile. |
 
-**Date formats** support `YYYY` or `YY`, optional `MM` or `M`, and optional `DD` or `D` in any order. Include a year, include a month when using a day, and use the same separator throughout (`/`, `-` or `.`).
+## Filter by age
 
-The script reads scores directly from osu! and requires no API key. The 200-score limit applies across all key counts combined. To update, install the latest version over your current copy.
+Enter one **unit**, **operator** and **amount**, in that order. Spaces are optional.
+
+| Part | Accepted values |
+| --- | --- |
+| Unit | `day` / `days`, `week` / `weeks`, `month` / `months`, `year` / `years` |
+| Operator | `<` newer than · `<=` at or newer than · `>` older than · `>=` at or older than |
+| Amount | A whole number greater than or equal to zero |
+
+## Custom dates
+
+| Part | Accepted values |
+| --- | --- |
+| Year · required | `YYYY` four digits · `YY` two digits |
+| Month · optional | `MM` zero-padded · `M` unpadded |
+| Day · requires month | `DD` zero-padded · `D` unpadded |
+| Separator | `/` slash · `-` hyphen · `.` period |
+
+Arrange the parts in any order. Use each at most once and keep the separator consistent.
