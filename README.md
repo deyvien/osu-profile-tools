@@ -24,7 +24,7 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
 - #### Filter by keys
 
-  Select a key count to see its scores at full width. Only key counts in the best plays list appear.
+  Select a key count to view its scores at the default width. The Best Performance badge shows matching scores for that key count out of the full list.
 
   ![The 4K filter selected with 7K available in the sidebar](images/filter-by-keys.png)
 
@@ -34,7 +34,7 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
   - **Order by date** sorts scores oldest or newest first.
   - **[Custom dates](#date-formats)** lets you choose the order, padding and separator for score dates.
 
-  ![Score Date with 16 matching scores, 11 in 4K and 5 in 7K, sorted newest first](images/date-controls.png)
+  ![Score Date with 4K selected and 11 matching scores, sorted newest first](images/date-controls.png)
 
 - #### Difficulty names
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.2.3
+// @version      1.2.4
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Compare osu!mania best plays by key count, filter and sort by date, and customize date formats.
 // @match        https://osu.ppy.sh/*
@@ -439,9 +439,13 @@
             for (const item of results.values()) {
                 if (within(item.stamp)) groups.get(item.key).push(item);
             }
-            const matches = [...groups.values()].reduce((sum, group) => sum + group.length, 0);
-            if (query) badge?.setAttribute('data-mb-count', matches + ' / ' + results.size);
-            else badge?.removeAttribute('data-mb-count');
+            // Count every match in the active view before Show more limits the rows.
+            if (!split || query) {
+                const matches = split
+                    ? keys.reduce((sum, key) => sum + groups.get(key).length, 0)
+                    : groups.get(selected).length;
+                badge?.setAttribute('data-mb-count', matches + ' / ' + results.size);
+            } else badge?.removeAttribute('data-mb-count');
             panel.querySelector('.mb-select i').className = 'fas fa-' +
                 ({ default: 'sort', asc: 'arrow-up', desc: 'arrow-down' })[order.value];
             tabs.hidden = split;
