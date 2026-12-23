@@ -24,11 +24,11 @@ Select a key count to see its scores at full width. Only key counts in the best 
 
 ### Dates and counts
 
-- **[Filter by age](#age-filter)** narrows the list and updates the total and per-key counts.
+- **[Score Date](#score-date)** filters scores by how recently they were played and updates the total and per-key counts.
 - **Order by date** sorts scores oldest or newest first.
 - **[Custom dates](#date-formats)** lets you choose the order, padding and separator for score dates.
 
-![Date controls with 16 matching scores, 11 in 4K and 5 in 7K, sorted newest first](images/date-controls.png)
+![Score Date with 16 matching scores, 11 in 4K and 5 in 7K, sorted newest first](images/date-controls.png)
 
 ### Difficulty names
 
@@ -38,11 +38,11 @@ Hover over a shortened difficulty name to read it in full.
 
 ### Saved preferences
 
-The script remembers your layout, key count, sort order and date format. The age filter resets when you open another profile.
+The script remembers your layout, key count, sort order and date format. The Score Date filter resets when you open another profile.
 
 ## Reference
 
-### Age filter
+### Score Date
 
 Enter one **unit**, **operator** and **amount**, in that order. Spaces are optional.
 
