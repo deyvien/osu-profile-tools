@@ -48,7 +48,7 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
 - #### Score Date
 
-  Enter one **unit**, **operator** and **amount**, in that order. Spaces are optional.
+  In **Date Parameters**, enter one **unit**, **operator** and **amount**, in that order. Spaces are optional.
 
   | Part | Accepted values |
   | --- | --- |

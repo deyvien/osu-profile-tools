@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.2.4
+// @version      1.2.5
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Compare osu!mania best plays by key count, filter and sort by date, and customize date formats.
 // @match        https://osu.ppy.sh/*
@@ -280,7 +280,7 @@
             <div>
                 <div class="mb-query">
                     <i class="fas fa-search" aria-hidden="true"></i>
-                    <input type="text" aria-label="Score Date" placeholder="Score Date" spellcheck="false" autocomplete="off" title="Score Date&#10;Unit · Operator · Amount&#10;day(s), week(s), month(s), year(s)&#10;&lt;  &lt;=  &gt;  &gt;=&#10;Whole number from 0">
+                    <input type="text" aria-label="Date Parameters" placeholder="Date Parameters" spellcheck="false" autocomplete="off" title="Date Parameters&#10;Unit · Operator · Amount&#10;day(s), week(s), month(s), year(s)&#10;&lt;  &lt;=  &gt;  &gt;=&#10;Whole number from 0">
                     <button class="mb-clear" type="button" aria-label="Clear Score Date filter" hidden><i class="fas fa-times"></i></button>
                 </div>
                 <p class="mb-tip" hidden>Unit · Operator · Amount<br>day(s), week(s), month(s), year(s)<br>&lt; &nbsp; &lt;= &nbsp; &gt; &nbsp; &gt;=<br>Whole number from 0</p>
