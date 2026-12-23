@@ -16,9 +16,11 @@ A Tampermonkey userscript for osu! profiles. No API key required.
 
 On an osu!mania profile, click the sliders icon beside **Scores → Best Performance** to open the **Best Performance Settings** panel.
 
+![Opening Best Performance Settings](images/opening-approach.gif)
+
 - #### Side by side
 
-  Compare key counts from lowest to highest. Each column shows its own score count.
+  Compare scores by key count. Each column shows its own score count.
 
   ![Best Performance split into 4K and 7K columns](images/side-by-side.png)
 
@@ -26,7 +28,19 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
   Select a key count to view its scores at the default width. The Best Performance badge shows matching scores for that key count out of the full list.
 
-  ![The 4K filter selected with 7K available in the sidebar](images/filter-by-keys.png)
+  ![Switching between 4K and 7K scores](images/focus-keys.gif)
+
+- #### Beatmap Images
+
+  Turn on **Beatmap Images** to show the beatmapset cover beside each grade. Difficulties in the same set share a cover. New covers load once per second, left to right across each row. Saved covers appear immediately.
+
+  ![Turning on Beatmap Images in Side by side](images/beatmaps.gif)
+
+- #### Song previews
+
+  Click a cover to play or pause a preview in osu!’s player. Click another cover to switch songs.
+
+  ![Playing and pausing a song from its cover](images/preview.gif)
 
 - #### Dates and counts
 
@@ -34,7 +48,7 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
   - **Order by date** sorts scores oldest or newest first.
   - **[Custom dates](#date-formats)** lets you choose the order, padding and separator for score dates.
 
-  ![Score Date with 4K selected and 11 matching scores, sorted newest first](images/date-controls.png)
+  ![Filtering scores with Date Parameters](images/focus-date.gif)
 
 - #### Difficulty names
 
@@ -44,7 +58,7 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
 - #### Saved preferences
 
-  The script remembers your layout, key count, sort order and date format. The Score Date filter resets when you open another profile.
+  The script remembers your layout, key count, sort order, date format and Beatmap Images setting. The Score Date filter resets when you open another profile.
 
 - #### Score Date
 
@@ -66,3 +80,13 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
   | Separator | `/` slash · `-` hyphen · `.` period |
 
   Arrange the parts in any order. Use each at most once and keep the separator consistent.
+
+### Cache Management
+
+Click the sliders icon beside your avatar at the top right to see how many covers are saved in this browser and how much space the images use.
+
+![Opening Cache Management beside the account avatar](images/cache.gif)
+
+- **Export** saves the covers as an `.osucovers` file.
+- **Import** merges a saved file into the browser’s image cache.
+- **Clear cache** removes saved covers after confirmation.

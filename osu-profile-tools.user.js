@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.2.5
+// @version      1.3.0
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
-// @description  Compare osu!mania best plays by key count, filter and sort by date, and customize date formats.
+// @description  Compare osu!mania best plays by key count and date, customize dates, cache beatmap covers and preview songs.
 // @match        https://osu.ppy.sh/*
 // @run-at       document-idle
-// @grant        none
+// @grant        GM_xmlhttpRequest
+// @connect      assets.ppy.sh
 // @updateURL    none
 // @downloadURL  none
 // @noframes
@@ -86,7 +87,38 @@
 [data-mb-grid]>.mb-key { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:600; padding:4px 0; color:white }
 .mb-key span { font-size:12px; line-height:16px; font-weight:500; color:hsl(var(--hsl-f1)); padding:0 9px; background:hsl(var(--hsl-b5)); border-radius:12px }
 .mb-more.show-more-link { position:relative; bottom:auto; margin:9px auto 0 }
+#mb-cache {font-family:inherit;position:relative;z-index:50;width:28px;height:28px;flex:none;margin-left:15px;align-self:center;line-height:1.35;color:white;font-size:14px}
+#mb-cache *{box-sizing:border-box}
+#mb-cache button{border:none;cursor:pointer;color:inherit;font:inherit}
+#mb-cache .open{display:grid;place-items:center;padding:0;width:28px;height:28px;position:absolute;top:0;left:0;border-radius:50%;background:hsl(var(--hsl-b1));color:#f6eff4}
+#mb-cache .open:hover{background:#77636c}
+#mb-cache .open[aria-expanded=true]{background:hsl(var(--hsl-h1));color:#271a21}
+#mb-cache .open svg{width:17px;height:17px}
+#mb-cache .panel{width:232px;position:absolute;right:-9px;top:48px;padding:17px 16px 16px;background:hsl(var(--hsl-b4));box-shadow:0 4px 20px #0007;border-radius:12px}
+#mb-cache .panel::before {content:"";position:absolute;top:-5px;right:18px;width:10px;height:10px;transform:rotate(45deg);background:hsl(var(--hsl-b4))}
+#mb-cache .cache-heading{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:600;margin:0 0 14px}
+#mb-cache .cache-heading:before{content:'';width:3px;height:12px;border-radius:5px;background:hsl(var(--hsl-h1))}
+#mb-cache .stat{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px;color:#d8cbd1}
+#mb-cache .stat b{font-variant-numeric:tabular-nums;color:white;font-weight:600;font-size:14px}
+#mb-cache .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid #5d4f56;padding-top:14px;margin-top:14px}
+#mb-cache .tools button{display:flex;align-items:center;justify-content:center;gap:7px;padding:0;height:31px;background:hsl(var(--hsl-b2));border-radius:20px;font-weight:500;font-size:13px}
+#mb-cache .tools button.clear{grid-column:1/-1;color:#ff9fae;background:#4a323b}
+#mb-cache .tools button svg{width:14px;height:14px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#mb-cache [hidden]{display:none!important}
+#mb-cache .tools button:hover{filter:brightness(1.25)}
+#mb-cache .tools button:disabled{opacity:.5;cursor:default}
+#mb-cache .mb-tip {margin-top:10px}
+@media(max-width:1100px){ #mb-cache {margin-left:6px;margin-right:10px} }
 .mb-more:disabled { opacity:.6 }
+.mb-cover { position:relative; flex:none; width:58px; height:33px; margin-right:10px; border-radius:4px; overflow:hidden; background:hsl(var(--hsl-b5)); pointer-events:auto; z-index:1 }
+:is([data-mb-compact], [data-mb-small]) .mb-cover { width:41px; height:29px; margin-right:7px }
+.mb-cover img,.mb-cover button { display:block; width:100%; height:100%; object-fit:cover }
+.mb-cover button { position:absolute; inset:0; padding:0; border:0; background:transparent; cursor:pointer; color:white; font-size:12px }
+.mb-cover button:is(:hover,:focus-visible),.mb-cover:not(:has(img)) button { background:#150e1866 }
+.mb-cover:has(img) button:not(:hover,:focus-visible) i { opacity:0 }
+.mb-cover[data-audio-state=playing] .fa-play::before { content:"\\f04c" }
+.mb-cover button:focus-visible { outline:2px solid hsl(var(--hsl-h1)); outline-offset:-2px }
+@media(max-width:899px) { .mb-cover { width:36px; height:26px; margin-right:6px } }
 @media (min-width: 900px) {
  [data-mb-grid] .play-detail__more { width:36px }
  [data-mb-compact] .play-detail__group--top { padding-left:10px; min-width:0 }
@@ -147,7 +179,11 @@
                 const id = String(score.id);
                 const stamp = Date.parse(score.ended_at);
                 if (!Number.isFinite(stamp)) throw new Error('Missing score date');
-                results.set(id, { id, key: keysFor(score), stamp });
+                const set = score.beatmapset;
+                const cover = set?.covers?.['list@2x'] || set?.covers?.list;
+                results.set(id, { id, key: keysFor(score), stamp,
+                    cover: validCover(cover) ? cover : null,
+                    preview: set?.preview_url, title: set?.title });
             }
             if (page.length < 100) break;
         }
@@ -227,6 +263,296 @@
         observer.observe(link);
     }
 
+    const validCover = url => typeof url === 'string' &&
+        /^https:\/\/assets\.ppy\.sh\/beatmaps\/\d+\/covers\/list(?:@2x)?\.jpg(?:\?\d+)?$/.test(url);
+    const cacheName = 'osu-profile-tools-covers';
+    let database;
+    async function cache(mode, operation) {
+        database ??= new Promise((resolve, reject) => {
+            const open = indexedDB.open(cacheName, 1);
+            open.onupgradeneeded = () => open.result.createObjectStore('covers');
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+                open.result.onversionchange = () => { open.result.close(); database = null; };
+                resolve(open.result);
+            };
+        });
+        const db = await database;
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction('covers', mode);
+            tx.onabort = () => reject(tx.error || new Error('Storage unavailable'));
+            try {
+                const result = operation(tx.objectStore('covers'));
+                tx.oncomplete = () => resolve(result?.());
+            } catch (err) { tx.abort(); reject(err); }
+        });
+    }
+    function cachedCovers(urls) {
+        return cache('readonly', store => {
+            const reads = urls.map(url => store.get(url));
+            return () => reads.map(r => r.result);
+        });
+    }
+    function readCovers() {
+        return cache('readonly', store => {
+            const keys = store.getAllKeys(), images = store.getAll();
+            return () => keys.result.map((url, i) => [url, images.result[i]]);
+        });
+    }
+
+    // A UTF-8 manifest followed by the original JPEG bytes, with no base64 expansion.
+    async function exportCovers() {
+        const entries = await readCovers();
+        const header = new TextEncoder().encode(JSON.stringify({
+            format: 'osu-covers-v1', images: entries.map(([url, blob]) => [url, blob.size])
+        }));
+        const length = new DataView(new ArrayBuffer(4));
+        length.setUint32(0, header.byteLength);
+        const file = new Blob([length, header, ...entries.map(([, blob]) => blob)], {type:'application/octet-stream'});
+        const link = element('a', '');
+        link.download = 'osu-profile-tools.osucovers';
+        link.href = URL.createObjectURL(file);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    }
+
+    async function importCovers(file) {
+        const invalid = () => { throw new Error('Invalid cover file'); };
+        const length = new DataView(await file.slice(0, 4).arrayBuffer()).getUint32(0);
+        let offset = 4 + length;
+        if (length > 16 * 1024 * 1024 || offset > file.size) invalid();
+        const manifest = JSON.parse(await file.slice(4, offset).text());
+        if (manifest.format !== 'osu-covers-v1' || !Array.isArray(manifest.images)) invalid();
+        const entries = new Map();
+        for (const [url, size] of manifest.images) {
+            if (!validCover(url) || entries.has(url) || !Number.isInteger(size) ||
+                size < 4 || size > 1048576 || offset + size > file.size) invalid();
+            const blob = file.slice(offset, offset + size, 'image/jpeg');
+            const magic = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+            if (magic[0] !== 255 || magic[1] !== 216) invalid();
+            const bitmap = await createImageBitmap(blob);
+            bitmap.close();
+            entries.set(url, blob);
+            offset += size;
+        }
+        if (offset !== file.size) invalid();
+        // Validate the whole archive before writing, then commit all entries together.
+        await cache('readwrite', store => {
+            for (const [url, blob] of entries) store.put(blob, url);
+        });
+        document.dispatchEvent(new Event('mb-cache-import'));
+    }
+
+    let cachePanel;
+    function attachCache() {
+        const avatar = document.querySelector('.nav2__col--avatar');
+        if (!avatar || cachePanel?.isConnected) return;
+        if (cachePanel) { avatar.after(cachePanel); return; }
+        const root = cachePanel = element('div', '');
+        root.id = 'mb-cache';
+        root.innerHTML = `<button type="button" class="open" title="Cache Management" aria-label="Cache Management" aria-expanded="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 4h4m4 0h8M2 10h10m4 0h2M2 16h3m4 0h9"/><circle cx="8" cy="4" r="2"/><circle cx="14" cy="10" r="2"/><circle cx="7" cy="16" r="2"/></svg></button>
+ <aside class="panel" hidden>
+ <div class="cache-heading">Cache Management</div>
+ <div class="stat">Cached backgrounds<b>0</b></div>
+ <div class="stat">Cache size<b>0 B</b></div>
+ <div class="tools">
+ <button><svg viewBox="0 0 20 20"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>Export</button>
+ <button><svg viewBox="0 0 20 20"><path d="M10 12V2M6 6l4-4 4 4M3 12v5h14v-5"/></svg>Import</button>
+ <button class="clear"><svg viewBox="0 0 20 20"><path d="M2.5 5h15M7 5V2.5h6V5M5 5l.7 12.5h8.6L15 5M8.5 8v6M11.5 8v6"/></svg>Clear cache</button>
+ </div><input type="file" accept=".osucovers" hidden><div class="mb-tip" role="status" hidden></div></aside>`;
+        const open = root.querySelector('.open'), panel = root.querySelector('aside');
+        const [count, size] = root.querySelectorAll('.stat b');
+        const [save, load, clear] = root.querySelectorAll('.tools button');
+        const input = root.querySelector('input'), status = root.querySelector('[role=status]');
+        let busy = false, empty = true;
+        function controls() {
+            load.disabled = busy;
+            save.disabled = clear.disabled = empty || busy;
+        }
+        function message(text) {
+            status.textContent = text;
+            status.hidden = !text;
+        }
+        async function updateSize() {
+            if (panel.hidden) return;
+            try {
+                const entries = await readCovers();
+                const bytes = entries.reduce((sum, [, b]) => sum + b.size, 0);
+                count.textContent = entries.length.toLocaleString();
+                size.textContent = bytes < 1000 ? bytes + ' B' : bytes < 1e6 ?
+                    (bytes / 1000).toFixed(1) + ' KB' : (bytes / 1e6).toFixed(2) + ' MB';
+                empty = !entries.length;
+                controls();
+            } catch { message('Browser storage is unavailable.'); }
+        }
+        async function run(task, error) {
+            if (busy) return;
+            busy = true;
+            controls();
+            message('');
+            try { await task(); }
+            catch { message(error); }
+            finally { busy = false; await updateSize(); controls(); }
+        }
+        function close() {
+            panel.hidden = true;
+            open.setAttribute('aria-expanded', 'false');
+        }
+        open.onclick = () => {
+            if (!panel.hidden) return close();
+            panel.hidden = false;
+            open.setAttribute('aria-expanded', 'true');
+            message('');
+            controls();
+            updateSize();
+        };
+        save.onclick = () => run(exportCovers, 'Could not export the cache.');
+        load.onclick = () => input.click();
+        input.onchange = () => {
+            const file = input.files[0];
+            input.value = '';
+            if (file) run(() => importCovers(file), 'Import failed. Check the file and available storage.');
+        };
+        clear.onclick = () => {
+            if (!confirm('Clear all cached beatmap images?')) return;
+            run(async () => {
+                document.dispatchEvent(new Event('mb-cache-clear'));
+                await cache('readwrite', store => { store.clear(); });
+            }, 'Could not clear the cache.');
+        };
+        document.addEventListener('mb-cache-size', updateSize);
+        document.addEventListener('pointerdown', e => { if (!panel.hidden && !root.contains(e.target)) close(); });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !panel.hidden) { close(); open.focus({preventScroll:true}); }
+        });
+        document.addEventListener('turbo:before-cache', () => { close(); root.remove(); });
+        avatar.after(root);
+    }
+
+    function downloadCover(url, signal) {
+        return new Promise((resolve, reject) => {
+            const fail = () => reject(new Error('Cover unavailable'));
+            const req = GM_xmlhttpRequest({
+                method: 'GET', url, anonymous: true, responseType: 'arraybuffer', timeout: 12000,
+                onload(r) {
+                    const bytes = new Uint8Array(r.response);
+                    if (r.status !== 200 || bytes.length > 1048576 || bytes[0] !== 255 || bytes[1] !== 216) return fail();
+                    resolve(new Blob([bytes], { type: 'image/jpeg' }));
+                },
+                onerror: fail, ontimeout: fail, onabort: fail
+            });
+            signal.addEventListener('abort', () => { req.abort(); fail(); }, { once:true });
+        });
+    }
+    // Serialize starts across profile tabs. Cache hits never wait for a slot.
+    let nextStart = 0;
+    async function requestCover(url, signal) {
+        const start = async () => {
+            const [hit] = await cachedCovers([url]).catch(() => []);
+            if (hit) return hit;
+            try { nextStart = Math.max(nextStart, Number(localStorage.getItem(cacheName)) || 0); } catch {}
+            const wait = Math.min(1050, nextStart - Date.now());
+            if (wait > 0) await new Promise(done => setTimeout(done, wait));
+            signal.throwIfAborted();
+            nextStart = Date.now() + 1050;
+            try { localStorage.setItem(cacheName, String(nextStart)); } catch {}
+            const blob = await downloadCover(url, signal);
+            if (!signal.aborted) {
+                await cache('readwrite', store => { store.put(blob, url); }).catch(() => {});
+                document.dispatchEvent(new Event('mb-cache-size'));
+            }
+            return blob;
+        };
+        return navigator.locks ? navigator.locks.request(cacheName, {signal}, start) : start();
+    }
+
+    function mountCover(row, item) {
+        if (!item.cover || row.querySelector('.mb-cover')) return;
+        const cover = element('span', 'mb-cover');
+        cover.dataset.cover = item.cover;
+        if (item.preview && /^(?:https:)?\/\/b\.ppy\.sh\/preview\/\d+\.mp3(?:\?\d+)?$/.test(item.preview)) {
+            // Let osu!'s delegated play handler own playback and the floating controls.
+            cover.classList.add('js-audio--player');
+            cover.dataset.audioUrl = item.preview;
+            const button = element('button', 'js-audio--play');
+            button.type = 'button';
+            button.title = 'Play or pause preview · ' + item.title;
+            button.setAttribute('aria-label', button.title);
+            button.append(element('i', 'fas fa-play'));
+            cover.append(button);
+        }
+        row.querySelector('.play-detail__icon--main')?.after(cover);
+    }
+
+    function coverLoader(list, signal) {
+        const loaded = new Map(), failed = new Set();
+        let pending = [], busy = false, version = 0, current, visible = [], nodes;
+        function display(url, blob) {
+            if (!loaded.has(url)) loaded.set(url, URL.createObjectURL(blob));
+            for (const node of nodes.get(url) || []) {
+                if (node.querySelector('img')) continue;
+                const img = element('img', '');
+                img.alt = '';
+                img.src = loaded.get(url);
+                node.prepend(img);
+            }
+        }
+        async function drain() {
+            if (busy) return;
+            busy = true;
+            while (pending.length && !signal.aborted) {
+                const url = pending.shift();
+                if (loaded.has(url) || failed.has(url)) continue;
+                const job = current = new AbortController();
+                job.url = url;
+                try {
+                    const blob = await requestCover(url, job.signal);
+                    if (!job.signal.aborted) display(url, blob);
+                } catch {
+                    if (!job.signal.aborted) failed.add(url);
+                } finally { current = null; }
+            }
+            busy = false;
+        }
+        async function refresh(items) {
+            visible = items;
+            nodes = new Map();
+            for (const node of list.querySelectorAll('.mb-cover')) {
+                const url = node.dataset.cover;
+                if (!nodes.has(url)) nodes.set(url, []);
+                nodes.get(url).push(node);
+            }
+            const token = ++version;
+            const urls = [...new Set(items.map(item => item.cover).filter(Boolean))];
+            pending = [];
+            if (current && !urls.includes(current.url)) current.abort();
+            const missing = [];
+            for (const url of urls) {
+                if (loaded.has(url)) display(url);
+                else if (!failed.has(url)) missing.push(url);
+            }
+            if (!missing.length) return;
+            const hits = await cachedCovers(missing).catch(() => []);
+            if (token !== version || signal.aborted) return;
+            missing.forEach((url, i) => {
+                if (hits[i]) display(url, hits[i]);
+                else pending.push(url);
+            });
+            drain();
+        }
+        function stop() { version++; pending = []; current?.abort(); }
+        signal.addEventListener('abort', () => {
+            stop();
+            for (const src of loaded.values()) URL.revokeObjectURL(src);
+        }, {once:true});
+        document.addEventListener('mb-cache-clear', stop, {signal});
+        document.addEventListener('mb-cache-import', () => {
+            failed.clear();
+            refresh(visible);
+        }, {signal});
+        return refresh;
+    }
+
     async function mount(list, user, controller) {
         const { signal } = controller;
         const heading = list.previousElementSibling;
@@ -300,7 +626,8 @@
                 <label>Custom date format<input type="checkbox" role="switch"></label>
                 <input type="text" aria-label="Date format" class="mb-format" spellcheck="false" autocomplete="off" placeholder="Date format" title="Year (required) · YYYY or YY&#10;Month · MM or M&#10;Day (requires month) · DD or D&#10;Any order. Use one separator throughout (/ - .).">
                 <p class="mb-tip" hidden>Year (required) · YYYY or YY<br>Month · MM or M<br>Day (requires month) · DD or D<br>Any order. Use one separator throughout (/ - .).</p>
-            </div>`;
+            </div>
+            <div class="mb-custom mb-images"><label>Beatmap Images<input type="checkbox" role="switch"></label></div>`;
         panel.prepend(radios, tabs);
         const empty = element('div', 'mb-empty', 'No matching scores');
         empty.hidden = true;
@@ -308,6 +635,10 @@
         const clear = panel.querySelector('.mb-clear');
         const order = panel.querySelector('select');
         const custom = panel.querySelector('[role=switch]');
+        const images = panel.querySelector('.mb-images input');
+        images.checked = pref.images === true;
+        const refreshCovers = coverLoader(list, signal);
+        images.addEventListener('change', save, {signal});
         const field = panel.querySelector('.mb-format');
         const originalFormat = 'YYYY/MM/DD';
         let format = typeof pref.format === 'string' && parseFormat(pref.format) || originalFormat;
@@ -334,7 +665,7 @@
             tip.hidden = ok;
         }
         function save() {
-            const settings = { split, key: selected, order: order.value, custom: custom.checked, format };
+            const settings = { split, key: selected, order: order.value, custom: custom.checked, format, images: images.checked };
             try { localStorage.setItem(PREF, JSON.stringify(settings)); } catch {}
             update();
         }
@@ -485,6 +816,8 @@
                 if (!results.has(id)) throw new Error('Profile scores changed during load');
                 const position = targets.get(id);
                 row.toggleAttribute('data-mb-away', !position);
+                if (!position || !images.checked) row.querySelector('.mb-cover')?.remove();
+                else mountCover(row, results.get(id));
                 if (!position) continue;
                 enableDifficultyTooltip(row, difficultySize);
                 available++;
@@ -496,6 +829,9 @@
                     else age.removeAttribute('data-mb-date');
                 }
             }
+            refreshCovers(images.checked ? [...targets]
+                .sort(([,a], [,b]) => a.row - b.row || a.column - b.column)
+                .map(([id]) => results.get(id)) : []);
             const missing = available < targets.size;
             more.hidden = !missing && !hasMore;
             more.disabled = missing;
@@ -539,6 +875,7 @@
             list.style.removeProperty('--mb-cols');
             for (const row of rows()) {
                 const link = row.querySelector('.mb-difficulty');
+                row.querySelector('.mb-cover')?.remove();
                 if (link) link.replaceWith(...link.childNodes);
                 row.removeAttribute('data-mb-away');
                 row.removeAttribute('data-mb-crowded');
@@ -557,10 +894,11 @@
         active = null;
     }
     function scan() {
+        if (!styles.isConnected) document.head.append(styles);
+        attachCache();
         if (active?.list.isConnected && active.path === location.pathname) return;
         unmount();
         if (!/^\/users\/[^/]+(?:\/(?:mania|3))?\/?$/.test(location.pathname)) return;
-        if (!styles.isConnected) document.head.append(styles);
         const root = document.querySelector(rootSelector);
         // Pinned, best, firsts. The section headings are localized.
         const list = root?.querySelectorAll('h3 + .play-detail-list')[1];
