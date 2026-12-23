@@ -14,55 +14,55 @@ A Tampermonkey userscript for osu! profiles. No API key required.
 
 ### Best Performance Settings
 
-On an osu!mania profile, click the sliders beside **Scores → Best Performance** to compare up to 200 best plays across all key counts.
+On an osu!mania profile, click the sliders beside **Scores → Best Performance** to filter and sort scores by key count and date.
 
-#### Side by side
+- #### Side by side
 
-Compare key counts from lowest to highest. Each column shows its own score count.
+  Compare key counts from lowest to highest. Each column shows its own score count.
 
-![Best Performance split into 4K and 7K columns](images/side-by-side.png)
+  ![Best Performance split into 4K and 7K columns](images/side-by-side.png)
 
-#### Filter by keys
+- #### Filter by keys
 
-Select a key count to see its scores at full width. Only key counts in the best plays list appear.
+  Select a key count to see its scores at full width. Only key counts in the best plays list appear.
 
-![The 4K filter selected with 7K available in the sidebar](images/filter-by-keys.png)
+  ![The 4K filter selected with 7K available in the sidebar](images/filter-by-keys.png)
 
-#### Dates and counts
+- #### Dates and counts
 
-- **[Score Date](#score-date)** filters scores by how recently they were played and updates the total and per-key counts.
-- **Order by date** sorts scores oldest or newest first.
-- **[Custom dates](#date-formats)** lets you choose the order, padding and separator for score dates.
+  - **[Score Date](#score-date)** filters scores by how recently they were played and updates the total and per-key counts.
+  - **Order by date** sorts scores oldest or newest first.
+  - **[Custom dates](#date-formats)** lets you choose the order, padding and separator for score dates.
 
-![Score Date with 16 matching scores, 11 in 4K and 5 in 7K, sorted newest first](images/date-controls.png)
+  ![Score Date with 16 matching scores, 11 in 4K and 5 in 7K, sorted newest first](images/date-controls.png)
 
-#### Difficulty names
+- #### Difficulty names
 
-Hover over a shortened difficulty name to read it in full.
+  Hover over a shortened difficulty name to read it in full.
 
-![Full difficulty name on hover](images/difficulty.png)
+  ![Full difficulty name on hover](images/difficulty.png)
 
-#### Saved preferences
+- #### Saved preferences
 
-The script remembers your layout, key count, sort order and date format. The Score Date filter resets when you open another profile.
+  The script remembers your layout, key count, sort order and date format. The Score Date filter resets when you open another profile.
 
-#### Score Date
+- #### Score Date
 
-Enter one **unit**, **operator** and **amount**, in that order. Spaces are optional.
+  Enter one **unit**, **operator** and **amount**, in that order. Spaces are optional.
 
-| Part | Accepted values |
-| --- | --- |
-| Unit | `day` / `days`, `week` / `weeks`, `month` / `months`, `year` / `years` |
-| Operator | `<` newer than · `<=` at or newer than · `>` older than · `>=` at or older than |
-| Amount | A whole number greater than or equal to zero |
+  | Part | Accepted values |
+  | --- | --- |
+  | Unit | `day` / `days`, `week` / `weeks`, `month` / `months`, `year` / `years` |
+  | Operator | `<` newer than · `<=` at or newer than · `>` older than · `>=` at or older than |
+  | Amount | A whole number greater than or equal to zero |
 
-#### Date formats
+- #### Date formats
 
-| Part | Accepted values |
-| --- | --- |
-| Year · required | `YYYY` four digits · `YY` two digits |
-| Month · optional | `MM` zero-padded · `M` unpadded |
-| Day · requires month | `DD` zero-padded · `D` unpadded |
-| Separator | `/` slash · `-` hyphen · `.` period |
+  | Part | Accepted values |
+  | --- | --- |
+  | Year · required | `YYYY` four digits · `YY` two digits |
+  | Month · optional | `MM` zero-padded · `M` unpadded |
+  | Day · requires month | `DD` zero-padded · `D` unpadded |
+  | Separator | `/` slash · `-` hyphen · `.` period |
 
-Arrange the parts in any order. Use each at most once and keep the separator consistent.
+  Arrange the parts in any order. Use each at most once and keep the separator consistent.
