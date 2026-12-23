@@ -10,8 +10,6 @@ A Tampermonkey userscript for osu! profiles. No API key required.
 
 [Download .user.js](https://github.com/deyvien/osu-profile-tools/releases/latest/download/osu-profile-tools.user.js) · [Download ZIP](https://github.com/deyvien/osu-profile-tools/releases/latest/download/osu-profile-tools.zip)
 
-Upgrading from **Best Performance by Keys**? Disable the old script before installing this one. Your saved preferences carry over in the same browser.
-
 ## Features
 
 ### Best Performance Settings
