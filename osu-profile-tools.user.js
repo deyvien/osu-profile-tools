@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.3.0
+// @version      1.3.1
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Compare osu!mania best plays by key count and date, customize dates, cache beatmap covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -476,8 +476,7 @@
             cover.dataset.audioUrl = item.preview;
             const button = element('button', 'js-audio--play');
             button.type = 'button';
-            button.title = 'Play or pause preview · ' + item.title;
-            button.setAttribute('aria-label', button.title);
+            button.setAttribute('aria-label', 'Play or pause preview · ' + item.title);
             button.append(element('i', 'fas fa-play'));
             cover.append(button);
         }
