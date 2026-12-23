@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.7.2
+// @version      1.8.0
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -237,7 +237,15 @@
 .mb-field-panel[data-below]::after {top:-5px;bottom:auto}
 .mb-field-panel strong {font-size:14px;line-height:1.2;font-weight:600}
 .mb-field-panel label {font:500 13px Torus,sans-serif;cursor:pointer;margin:0}
-.mb-field-panel:not(:has(:checked)) label {color:#d3c6cb}
+.mb-field-panel .mb-custom label:not(:has(:checked)) {color:#d3c6cb}
+.mb-field-panel .mb-switch {display:flex;flex-direction:column;gap:8px}
+.mb-field-panel .mb-switch label {font-size:13px}
+.mb-layout[data-artist] .mb-tier:not(:only-child):has([data-id=title]) {height:27px}
+.mb-layout[data-artist] .mb-col:has([data-id=title]) .mb-tier:not(:only-child):not(:has([data-id=title])) {height:15px}
+.mb-layout[data-artist] .mb-field .play-detail__title {display:flex;flex-direction:column;max-width:100%;line-height:14px}
+.mb-layout[data-artist] .play-detail__title > :is(.mb-song,.play-detail__artist) {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:0}
+.mb-layout[data-artist] .play-detail__title > .play-detail__artist {font-size:12px;line-height:13px}
+.mb-layout[data-artist=above] .play-detail__artist {order:-1}
 .mb-lifted {opacity:.45}
 .mb-field.mb-target {outline:2px solid #ff81b9!important;outline-offset:-2px}
 .mb-layout-line,.mb-layout-ghost {position:fixed;z-index:100000;pointer-events:none!important;background:#ff81b9;border-radius:4px}
@@ -760,6 +768,9 @@
         let saved = valid(pref.columns) ? pref.columns : pref.grade === true ? defaults(true) : null;
         let draft = null, drag = null;
         let savedAgo = pref.showAgo !== false;
+        let savedArtist = ['above','below'].includes(pref.artistPosition) ? pref.artistPosition : 'inline';
+        let artist = savedArtist;
+        let savedBy = pref.showBy !== false, showBy = savedBy;
         const past = [], future = [], mounted = new Map();
         const tools = element('div', 'mb-layout-tools mb-custom');
         tools.innerHTML = `
@@ -785,13 +796,23 @@
         const datePanel = element('div', 'mb-field-panel');
         datePanel.innerHTML = '<strong>Date</strong><div class="mb-custom"><label>Show “ago”<input type="checkbox" role="switch"></label></div>';
         const ago = datePanel.querySelector('input');
+        const titlePanel = element('div','mb-field-panel');
+        titlePanel.innerHTML = `<strong>Title by Artist</strong><div class="mb-switch" role="radiogroup" aria-label="Artist position">
+                <label><input type="radio" name="mb-artist" value="inline">Inline</label>
+                <label><input type="radio" name="mb-artist" value="above">Above title</label>
+                <label><input type="radio" name="mb-artist" value="below">Below title</label>
+            </div>
+            <div class="mb-custom"><label>Show “by”<input type="checkbox" role="switch"></label></div>`;
+        const bySwitch = titlePanel.querySelector('[role=switch]');
+        const fieldPanels = {date:datePanel, title:titlePanel};
         const showAgo = () => !enabled.checked || (draft ? ago.checked : savedAgo);
-        let anchor;
+        let anchor, openPanel;
         function closeSettings() {
             if (!anchor) return;
             anchor.setAttribute('aria-expanded','false');
             anchor.parentElement?.classList.remove('mb-configuring');
-            datePanel.remove();
+            openPanel.remove();
+            openPanel = null;
             anchor = null;
         }
         function positionSettings() {
@@ -799,17 +820,17 @@
             const r = anchor.getBoundingClientRect();
             if (!r.width || r.bottom < 0 || r.top > innerHeight) return closeSettings();
             const center = r.left + r.width / 2;
-            const left = Math.max(8, Math.min(center - 101, document.documentElement.clientWidth - datePanel.offsetWidth - 8));
-            const above = r.top - datePanel.offsetHeight - 23;
-            datePanel.toggleAttribute('data-below', above < 8);
-            datePanel.style.left = Math.round(left) + 'px';
-            datePanel.style.top = Math.round(above < 8 ? r.bottom + 10 : above) + 'px';
-            datePanel.style.setProperty('--arrow', Math.round(center - left) + 'px');
+            const left = Math.max(8, Math.min(center - 101, document.documentElement.clientWidth - openPanel.offsetWidth - 8));
+            const above = r.top - openPanel.offsetHeight - 23;
+            openPanel.toggleAttribute('data-below', above < 8);
+            openPanel.style.left = Math.round(left) + 'px';
+            openPanel.style.top = Math.round(above < 8 ? r.bottom + 10 : above) + 'px';
+            openPanel.style.setProperty('--arrow', Math.round(center - left) + 'px');
         }
-        function addDateSettings(cell) {
+        function addFieldSettings(cell,id) {
             const button = element('button','mb-field-settings');
             button.type = 'button';
-            button.setAttribute('aria-label','Date settings');
+            button.setAttribute('aria-label',label(id)+' settings');
             button.setAttribute('aria-expanded','false');
             button.append(heading.querySelector('.mb-open svg').cloneNode(true));
             button.onclick = () => {
@@ -819,18 +840,27 @@
                 anchor = button;
                 button.setAttribute('aria-expanded','true');
                 cell.classList.add('mb-configuring');
-                document.body.append(datePanel);
+                openPanel = fieldPanels[id];
+                document.body.append(openPanel);
                 positionSettings();
             };
             cell.append(button);
         }
         document.addEventListener('pointerdown', e => {
-            if (anchor && !anchor.contains(e.target) && !datePanel.contains(e.target)) closeSettings();
+            if (anchor && !anchor.contains(e.target) && !openPanel.contains(e.target)) closeSettings();
         }, {capture:true, signal});
         window.addEventListener('scroll', positionSettings, {passive:true,signal});
         window.addEventListener('resize', positionSettings, {signal});
+        const snapshot = () => ({columns:draft, showAgo:ago.checked, artist, showBy});
         ago.onchange = () => {
-            past.push({columns:draft, showAgo:!ago.checked});
+            past.push({...snapshot(), showAgo:!ago.checked});
+            future.length = 0;
+            syncControls();
+        };
+        titlePanel.onchange = e => {
+            past.push(snapshot());
+            if (e.target === bySwitch) showBy = bySwitch.checked;
+            else artist = e.target.value;
             future.length = 0;
             syncControls();
         };
@@ -843,6 +873,8 @@
             save();
         };
         function syncControls() {
+            bySwitch.checked = showBy;
+            titlePanel.querySelector('input[value="' + artist + '"]').checked = true;
             for (const group of tools.querySelectorAll('div')) group.hidden = !draft;
             edit.setAttribute('aria-pressed', String(!!draft));
             heading.classList.toggle('mb-editing', !!draft);
@@ -870,9 +902,13 @@
             if (commit) {
                 saved = draft;
                 savedAgo = ago.checked;
+                savedArtist = artist;
+                savedBy = showBy;
                 images.checked = saved.flat(2).includes('cover');
             }
             draft = null;
+            artist = savedArtist;
+            showBy = savedBy;
             past.length = future.length = 0;
             syncControls();
             if (commit) save();
@@ -888,10 +924,12 @@
         apply.onclick = () => close(true);
         function history(from, to) {
             if (!draft || !from.length || drag) return;
-            to.push({columns:draft, showAgo:ago.checked});
+            to.push(snapshot());
             const entry = from.pop();
             draft = entry.columns;
             ago.checked = entry.showAgo;
+            artist = entry.artist;
+            showBy = entry.showBy;
             syncControls();
         }
         undo.onclick = () => history(past, future);
@@ -917,9 +955,45 @@
             positionSettings();
         }
         const dateSize = new ResizeObserver(alignDates);
+        // Only strip the leading English prefix. Keep the original text node
+        // and wording so repeated toggles never strip part of an artist's name.
+        const prefixes = new WeakMap();
+        function setTitle(root, position, includeBy) {
+            const textNode = root.querySelector('.play-detail__artist')?.firstChild;
+            if (textNode?.nodeType === Node.TEXT_NODE) {
+                if (includeBy && prefixes.has(textNode)) {
+                    textNode.insertData(0, prefixes.get(textNode));
+                    prefixes.delete(textNode);
+                } else if (!includeBy && !prefixes.has(textNode)) {
+                    const prefix = textNode.data.match(/^by\s+/i)?.[0];
+                    if (prefix) {
+                        prefixes.set(textNode, prefix);
+                        textNode.deleteData(0, prefix.length);
+                    }
+                }
+            }
+            if ((root.dataset.artist || 'inline') === position) return;
+            if (position === 'inline') {
+                const name = root.querySelector('.mb-song');
+                if (name) name.replaceWith(...name.childNodes);
+                delete root.dataset.artist;
+                return;
+            }
+            const link = root.querySelector('.play-detail__title');
+            if (!link?.querySelector('.play-detail__artist')) return;
+            if (!root.dataset.artist) {
+                const text = [...link.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+                if (!text) return;
+                const name = element('span','mb-song u-ellipsis-overflow');
+                text.replaceWith(name);
+                name.append(text);
+            }
+            root.dataset.artist = position;
+        }
         function restore(row) {
             const existing = mounted.get(row);
             if (!existing) return;
+            setTitle(existing.root, 'inline', true);
             const date = existing.root.querySelector('.mb-date-column .mb-field');
             if (date) dateSize.unobserve(date);
             if (anchor && existing.root.contains(anchor)) closeSettings();
@@ -936,7 +1010,8 @@
         }
         function render(row, key, withGrip, compact) {
             const columns = current();
-            if (!columns || mounted.has(row)) return;
+            if (!columns) return;
+            if (mounted.has(row)) return setTitle(mounted.get(row).root, artist, showBy);
             const root = element('div','mb-layout');
             const nodes = [];
             mounted.set(row,{root, nodes, key});
@@ -978,7 +1053,7 @@
                             cell.append(part);
                         }
                         if (draft) {
-                            if (id === 'date') addDateSettings(cell);
+                            if (fieldPanels[id]) addFieldSettings(cell,id);
                             const remove = element('button','mb-remove','×');
                             remove.type = 'button';
                             remove.setAttribute('aria-label','Move '+label(id)+' to Unused boxes');
@@ -993,6 +1068,7 @@
             }
             if (withGrip && columns.length) root.append(controls);
             root.style.setProperty('--mb-template',widths.join(' '));
+            setTitle(root, artist, showBy);
             row.querySelector('.play-detail__group--bottom').before(root);
         }
         function targetAt(x, y) {
@@ -1098,7 +1174,7 @@
             }
             const next=columns.filter(col => col.length);
             if(!valid(next)||JSON.stringify(next)===JSON.stringify(draft))return;
-            past.push({columns:draft, showAgo:ago.checked});
+            past.push(snapshot());
             future.length=0;
             draft=next;
             syncControls();
@@ -1179,7 +1255,7 @@
                 closeSettings();
                 return;
             }
-            if (!draft || (e.target !== ago && e.target.closest('input,textarea,select,[contenteditable]'))) return;
+            if (!draft || (!openPanel?.contains(e.target) && e.target.closest('input,textarea,select,[contenteditable]'))) return;
             const key = e.key.toLowerCase();
             if (key === 'escape' && drag) {
                 e.preventDefault();
@@ -1202,7 +1278,8 @@
         },{once:true});
         return { close, changeCover, prepare, render, showCover, showAgo, current, alignDates,
             editing: () => !!draft,
-            preferences: () => ({layoutEnabled: enabled.checked, columns: saved, images: standardImages, showAgo:savedAgo}) };
+            preferences: () => ({layoutEnabled: enabled.checked, columns: saved, images: standardImages,
+                showAgo:savedAgo, artistPosition:savedArtist, showBy:savedBy}) };
     }
 
     async function mount(list, user, controller) {

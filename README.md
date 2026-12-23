@@ -68,6 +68,10 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
   ![Show “ago” enabled and disabled on the same scores](images/date-settings.png)
 
+  **Title by Artist** — Hover over the title box and click the sliders beside **×**. Choose **Inline**, **Above title** or **Below title**. Turn off **Show “by”** to display just the artist’s name. Click **Apply** to save.
+
+  ![Artist above and below the title on the same scores](images/title-by-artist.png)
+
 - #### Dates and counts
 
   - **[Score Date](#score-date)** filters scores by how recently they were played and updates the total and per-key counts.
