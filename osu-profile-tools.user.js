@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.8.0
+// @version      1.8.1
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -240,12 +240,21 @@
 .mb-field-panel .mb-custom label:not(:has(:checked)) {color:#d3c6cb}
 .mb-field-panel .mb-switch {display:flex;flex-direction:column;gap:8px}
 .mb-field-panel .mb-switch label {font-size:13px}
+.mb-field-panel .mb-by {display:flex;align-items:center;gap:6px;color:hsl(var(--hsl-f1))}
+.mb-field-panel .mb-by:has(:checked) {color:white}
+.mb-by input {appearance:none;display:grid;place-items:center;box-sizing:border-box;width:14px;height:14px;border:2px solid currentColor;border-radius:3px;margin:0;cursor:pointer}
+.mb-by input:checked {background:hsl(var(--hsl-h1));border-color:hsl(var(--hsl-h1))}
+.mb-by input:checked::after {content:'';width:5px;height:9px;box-sizing:border-box;border:solid hsl(var(--hsl-b5));border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
 .mb-layout[data-artist] .mb-tier:not(:only-child):has([data-id=title]) {height:27px}
 .mb-layout[data-artist] .mb-col:has([data-id=title]) .mb-tier:not(:only-child):not(:has([data-id=title])) {height:15px}
 .mb-layout[data-artist] .mb-field .play-detail__title {display:flex;flex-direction:column;max-width:100%;line-height:14px}
 .mb-layout[data-artist] .play-detail__title > :is(.mb-song,.play-detail__artist) {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:0}
 .mb-layout[data-artist] .play-detail__title > .play-detail__artist {font-size:12px;line-height:13px}
 .mb-layout[data-artist=above] .play-detail__artist {order:-1}
+.mb-title-tip.qtip {position:fixed;display:block;width:max-content;max-width:min(280px,calc(100vw - 16px));pointer-events:none;z-index:15001}
+.mb-title-tip::after {content:'';position:absolute;left:calc(var(--arrow) - 5px);bottom:-8px;background:inherit;width:10px;height:8px;clip-path:polygon(0 0,100% 0,50% 100%)}
+.mb-title-tip[data-below]::after {top:-8px;transform:rotate(180deg)}
+.mb-title-tip .qtip-content {overflow-wrap:anywhere}
 .mb-lifted {opacity:.45}
 .mb-field.mb-target {outline:2px solid #ff81b9!important;outline-offset:-2px}
 .mb-layout-line,.mb-layout-ghost {position:fixed;z-index:100000;pointer-events:none!important;background:#ff81b9;border-radius:4px}
@@ -802,8 +811,8 @@
                 <label><input type="radio" name="mb-artist" value="above">Above title</label>
                 <label><input type="radio" name="mb-artist" value="below">Below title</label>
             </div>
-            <div class="mb-custom"><label>Show “by”<input type="checkbox" role="switch"></label></div>`;
-        const bySwitch = titlePanel.querySelector('[role=switch]');
+            <label class="mb-by"><input type="checkbox">Show “by”</label>`;
+        const byCheckbox = titlePanel.querySelector('.mb-by input');
         const fieldPanels = {date:datePanel, title:titlePanel};
         const showAgo = () => !enabled.checked || (draft ? ago.checked : savedAgo);
         let anchor, openPanel;
@@ -859,7 +868,7 @@
         };
         titlePanel.onchange = e => {
             past.push(snapshot());
-            if (e.target === bySwitch) showBy = bySwitch.checked;
+            if (e.target === byCheckbox) showBy = byCheckbox.checked;
             else artist = e.target.value;
             future.length = 0;
             syncControls();
@@ -873,7 +882,7 @@
             save();
         };
         function syncControls() {
-            bySwitch.checked = showBy;
+            byCheckbox.checked = showBy;
             titlePanel.querySelector('input[value="' + artist + '"]').checked = true;
             for (const group of tools.querySelectorAll('div')) group.hidden = !draft;
             edit.setAttribute('aria-pressed', String(!!draft));
@@ -955,41 +964,71 @@
             positionSettings();
         }
         const dateSize = new ResizeObserver(alignDates);
-        // Only strip the leading English prefix. Keep the original text node
-        // and wording so repeated toggles never strip part of an artist's name.
-        const prefixes = new WeakMap();
+        // The site caches the first hovered label on its original link. Keep
+        // that link intact for Inline, and derive each custom view from it.
+        const originalTitles = new WeakMap();
         function setTitle(root, position, includeBy) {
-            const textNode = root.querySelector('.play-detail__artist')?.firstChild;
-            if (textNode?.nodeType === Node.TEXT_NODE) {
-                if (includeBy && prefixes.has(textNode)) {
-                    textNode.insertData(0, prefixes.get(textNode));
-                    prefixes.delete(textNode);
-                } else if (!includeBy && !prefixes.has(textNode)) {
-                    const prefix = textNode.data.match(/^by\s+/i)?.[0];
-                    if (prefix) {
-                        prefixes.set(textNode, prefix);
-                        textNode.deleteData(0, prefix.length);
-                    }
+            const original = originalTitles.get(root);
+            if (position === 'inline' && includeBy) {
+                if (original) {
+                    root.querySelector('.play-detail__title')?.replaceWith(original);
+                    originalTitles.delete(root);
                 }
-            }
-            if ((root.dataset.artist || 'inline') === position) return;
-            if (position === 'inline') {
-                const name = root.querySelector('.mb-song');
-                if (name) name.replaceWith(...name.childNodes);
                 delete root.dataset.artist;
+                delete root.dataset.hideBy;
                 return;
             }
-            const link = root.querySelector('.play-detail__title');
-            if (!link?.querySelector('.play-detail__artist')) return;
-            if (!root.dataset.artist) {
+            if (original && (root.dataset.artist || 'inline') === position && root.hasAttribute('data-hide-by') === !includeBy) return;
+            const currentLink = root.querySelector('.play-detail__title');
+            const source = original || currentLink;
+            if (!currentLink || !source.querySelector('.play-detail__artist')) return;
+            const link = source.cloneNode(true);
+            for (const attr of ['data-hasqtip','aria-describedby','data-orig-title','title']) link.removeAttribute(attr);
+            const credit = link.querySelector('.play-detail__artist');
+            if (!includeBy) credit.textContent = credit.textContent.replace(/^by\s+/i,'');
+            if (position !== 'inline') {
                 const text = [...link.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
                 if (!text) return;
-                const name = element('span','mb-song u-ellipsis-overflow');
-                text.replaceWith(name);
-                name.append(text);
-            }
-            root.dataset.artist = position;
+                text.replaceWith(element('span','mb-song',text.textContent));
+                link.classList.remove('u-ellipsis-overflow');
+                root.dataset.artist = position;
+            } else delete root.dataset.artist;
+            root.toggleAttribute('data-hide-by', !includeBy);
+            originalTitles.set(root,source);
+            currentLink.replaceWith(link);
         }
+        // A stacked title can truncate either line. Use the same rendered
+        // strings for the full tooltip and order them as they appear on screen.
+        const titleTip = element('div','mb-title-tip qtip qtip-default tooltip-default');
+        titleTip.setAttribute('role','tooltip');
+        const hideTitle = () => titleTip.remove();
+        list.addEventListener('pointerover', e => {
+            const link = e.target.closest('.mb-layout[data-artist] .play-detail__title');
+            if (!link || draft || e.pointerType === 'touch' || link.contains(e.relatedTarget)) return;
+            const lines = [link.querySelector('.mb-song'),link.querySelector('.play-detail__artist')];
+            if (!lines.some(line => line.scrollWidth > line.clientWidth)) return;
+            if (link.closest('.mb-layout').dataset.artist === 'above') lines.reverse();
+            const content = element('div','qtip-content');
+            for (const line of lines) content.append(element('div','',line.textContent.trim()));
+            titleTip.replaceChildren(content);
+            document.body.append(titleTip);
+            const rect = link.getBoundingClientRect();
+            const center = rect.left + rect.width / 2;
+            const left = Math.max(8,Math.min(center - titleTip.offsetWidth / 2,document.documentElement.clientWidth - titleTip.offsetWidth - 8));
+            const top = rect.top - titleTip.offsetHeight - 8;
+            titleTip.toggleAttribute('data-below',top < 8);
+            titleTip.style.left = Math.round(left) + 'px';
+            titleTip.style.top = Math.round(top < 8 ? rect.bottom + 8 : top) + 'px';
+            titleTip.style.setProperty('--arrow',Math.round(center-left)+'px');
+        },{signal});
+        list.addEventListener('pointerout',e => {
+            if (titleTip.isConnected && !e.target.closest('.play-detail__title')?.contains(e.relatedTarget)) hideTitle();
+        },{signal});
+        list.addEventListener('pointerdown',hideTitle,{signal});
+        window.addEventListener('scroll',hideTitle,{signal,capture:true,passive:true});
+        window.addEventListener('blur',hideTitle,{signal});
+        window.addEventListener('resize',hideTitle,{signal});
+        document.addEventListener('keydown',e => { if (e.key === 'Escape') hideTitle(); },{signal});
         function restore(row) {
             const existing = mounted.get(row);
             if (!existing) return;
@@ -1268,6 +1307,7 @@
         },{signal});
         signal.addEventListener('abort', () => {
             closeSettings();
+            hideTitle();
             dateSize.disconnect();
             list.style.removeProperty('--mb-date-width');
             finish();
