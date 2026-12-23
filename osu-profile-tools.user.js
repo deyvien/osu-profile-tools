@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.7.0
+// @version      1.7.1
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -184,28 +184,28 @@
 .mb-layout + .play-detail__group--bottom :is(.play-detail__score-detail,.play-detail__mods-pp) {display:none!important}
 .mb-layout + .play-detail__group--bottom {display:contents!important}
 .mb-layout + .play-detail__group--bottom .play-detail__more {flex:none}
-.mb-layout,.mb-grips {display:grid;grid-template-columns:var(--mb-template);gap:6px;min-width:0;width:100%}
+.mb-layout {display:grid;grid-template-columns:var(--mb-template);gap:6px;min-width:0;width:100%}
 .mb-layout {position:relative;height:43px;flex:1 1 0;border-radius:10px;background:hsl(var(--hsl-b2));color:white;pointer-events:none}
 .play-detail:hover .mb-layout {background:hsl(var(--hsl-b1))}
 .mb-editing .mb-layout:empty:after {content:"Drop a field here";position:absolute;inset:0;display:grid;place-items:center;color:#bea9b3}
 .mb-editing .mb-layout,.mb-grips,.mb-tray {touch-action:none;user-select:none;pointer-events:auto}
 .play-detail:has(> .mb-layout > .mb-grips) {margin-top:27px!important}
-.mb-grips {position:absolute;top:-26px;left:0;height:24px}
-.mb-grip {height:24px;display:grid;place-items:center;background:none;border:0;cursor:grab;padding:0;min-width:0;color:#bba4b0}
+/* Use the row's actual grid tracks, including the content-sized Date column. */
+.mb-grips {display:contents}
+.mb-grip {position:absolute;top:-26px;left:0;width:100%;height:24px;display:grid;place-items:center;background:none;border:0;cursor:grab;padding:0;min-width:0;color:#bba4b0}
 .mb-grip:before {content:"";width:25px;max-width:100%;height:10px;background:radial-gradient(circle,currentColor 1.3px,transparent 1.6px) 0 0/5px 5px}
 .mb-grip:hover {color:#ff81b9}
 .mb-col,.mb-tier,.mb-field {min-width:0;display:flex;align-items:center}
 .mb-col {flex-direction:column;justify-content:center;position:relative}
 .mb-tier {gap:4px;height:19px;width:100%}
-.mb-tier.mb-labels {gap:15px}
+.mb-tier.mb-labels {gap:5px}
 .mb-labels .mb-field[data-id=diff] {flex:0 1 auto!important}
-.mb-labels .mb-field[data-id=date] {flex:1 0 auto!important;max-width:70%}
-.mb-labels .mb-field[data-id=date]:first-child {flex-grow:0!important}
+.mb-field[data-id=date] {padding-inline:10px;box-sizing:border-box;max-width:100%}
 .mb-labels .mb-field[data-id=diff]:last-child {flex-grow:1!important}
 .mb-tier:only-child {height:43px}
 .mb-field {position:relative;justify-content:center;height:100%;color:white;overflow:hidden;border-radius:4px;line-height:1.1}
 .mb-field[data-id=title],.mb-field[data-id=diff],.mb-field[data-id=date] {justify-content:flex-start}
-.mb-col:first-child .mb-field:first-child:is([data-id=title],[data-id=diff],[data-id=date]) {padding-left:10px}
+.mb-col:first-child .mb-field:first-child:is([data-id=title],[data-id=diff]) {padding-left:10px}
 .mb-field>* {min-width:0;max-width:100%;max-height:100%}
 .mb-field :is(.play-detail__title,.play-detail__beatmap,.play-detail__time,.play-detail__weighted-pp,.play-detail__accuracy,.play-detail__pp-weight) {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:0;width:auto}
 .mb-field .play-detail__title {display:block;font-size:14px;color:white;pointer-events:auto}
@@ -248,9 +248,8 @@
 .mb-layout-ghost .mb-field {height:32px}
 .mb-layout-ghost .mb-col {width:100%}
 [data-mb-compact] .mb-layout {gap:3px}
-[data-mb-compact] .mb-grips {gap:3px}
 [data-mb-compact] .mb-tier {gap:2px}
-[data-mb-compact] .mb-tier.mb-labels {gap:5px}
+[data-mb-compact] .mb-tier.mb-labels {gap:0}
 [data-mb-compact] .mb-layout .mb-field :is(.play-detail__title,.play-detail__accuracy,.play-detail__weighted-pp) {font-size:13px}
 [data-mb-compact] .mb-layout .mb-field .play-detail__pp {font-size:14px}
 [data-mb-compact] .mb-field .play-detail__icon--main {width:29px}
@@ -929,7 +928,8 @@
             const widths = [];
             for (const [index, column] of columns.entries()) {
                 const weight = Math.max(...column.map(t => t.reduce((sum,id) => sum+size(id),0)));
-                widths.push('minmax(0,' + weight + 'fr)');
+                const dateOnly = column.length === 1 && column[0].length === 1 && column[0][0] === 'date';
+                widths.push(dateOnly ? 'max-content' : 'minmax(0,' + weight + 'fr)');
                 const group = element('div','mb-col');
                 group.dataset.col = index;
                 if (withGrip) {
@@ -937,6 +937,7 @@
                     grip.type = 'button';
                     grip.setAttribute('aria-label', 'Move column ' + column.flat().map(label).join(' + '));
                     grip.dataset.col = index;
+                    grip.style.gridColumn = (index + 1) + ' / span 1';
                     controls.append(grip);
                 }
                 for (const tier of column) {
@@ -947,7 +948,7 @@
                     for (const id of tier) {
                         const cell = element('div','mb-field');
                         cell.dataset.id = id;
-                        cell.style.flex = size(id) + ' 1 0';
+                        cell.style.flex = id === 'date' ? '0 0 auto' : size(id) + ' 1 0';
                         const part = row.querySelector(fields[id][1]);
                         if (part) {
                             const mark = document.createComment('mb-' + id);
@@ -1176,7 +1177,7 @@
             heading.classList.remove('mb-editing');
             list.classList.remove('mb-editing');
         },{once:true});
-        return { close, changeCover, prepare, render, showCover, showAgo, current,
+        return { close, changeCover, prepare, render, showCover, showAgo, current, positionSettings,
             editing: () => !!draft,
             preferences: () => ({layoutEnabled: enabled.checked, columns: saved, images: standardImages, showAgo:savedAgo}) };
     }
@@ -1507,6 +1508,7 @@
                 }
                 layout.render(row, signature, withGrip, compact);
             }
+            layout.positionSettings();
             refreshCovers(showCover ? [...targets]
                 .sort(([,a], [,b]) => a.row - b.row || a.column - b.column)
                 .map(([id]) => results.get(id)) : []);
