@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         osu! Profile Tools
 // @namespace    https://osu.ppy.sh/
-// @version      1.4.0
+// @version      1.5.0
 // @homepageURL  https://github.com/deyvien/osu-profile-tools
 // @description  Arrange osu!mania best scores, compare by key count and date, customize dates, cache covers and preview songs.
 // @match        https://osu.ppy.sh/*
@@ -123,13 +123,6 @@
 .mb-cover button:focus-visible { outline:2px solid hsl(var(--hsl-h1)); outline-offset:-2px }
 @media(max-width:899px) { .mb-cover { width:36px; height:26px; margin-right:6px } }
 @media (min-width: 900px) {
- /* Reuse the grade osu! already renders beside accuracy on small screens. */
- [data-mb-grade] .play-detail__icon--main { display:none }
- [data-mb-grade] .play-detail__icon--extra { display:block; width:40px; height:30px; margin-top:-14px }
- [data-mb-grade] .play-detail__score-detail { width:200px }
- [data-mb-grade][data-mb-compact] .play-detail__icon--extra { width:29px; margin-right:7px }
- [data-mb-grade][data-mb-compact] .play-detail__score-detail { width:146px }
- [data-mb-grade][data-mb-compact] .play-detail__score-detail-top-right { width:auto; flex:1 }
  [data-mb-grid] .play-detail__more { width:36px }
  [data-mb-compact] .play-detail__group--top { padding-left:10px; min-width:0 }
  [data-mb-compact] .play-detail__icon--main { width:29px; margin-right:7px }
@@ -152,7 +145,6 @@
  :is([data-mb-small] .play-detail,[data-mb-compact] [data-mb-crowded]) .play-detail__group--bottom { min-height:36px }
 }
 @media(max-width:899px) {
- [data-mb-grade] .play-detail__icon--extra { width:32px; margin-top:-14px }
  [data-mb-grid] { column-gap:12px!important }
  .mb-switch { gap:10px }
 }
@@ -661,7 +653,7 @@
 
     // Each layout contains ordered columns, each with one or two rows of field IDs.
     // Keep React's original nodes so links, time tooltips, audio and menus still work.
-    function createLayoutEditor({ list, heading, panel, signal, pref, images, grade, update, save }) {
+    function createLayoutEditor({ list, heading, panel, signal, pref, images, update, save }) {
         const fields = {
             grade: ['Grade', '.play-detail__icon--main', 56, 30],
             cover: ['Cover', '.mb-cover', 64, 39],
@@ -682,13 +674,14 @@
             const ids = columns.flat(2);
             return new Set(ids).size === ids.length;
         }
-        function defaults() {
+        function defaults(legacyGrade = false) {
             const columns = [[['title'], ['diff','date']], single('mods'), [['acc','weighted'], ['weight']], single('pp')];
             if (images.checked) columns.unshift(single('cover'));
-            columns.splice(grade.checked ? columns.length - 2 : 0, 0, single('grade'));
+            columns.splice(legacyGrade ? columns.length - 2 : 0, 0, single('grade'));
             return columns;
         }
-        let saved = valid(pref.columns) ? pref.columns : null;
+        // Convert the former standalone grade preference to a normal layout.
+        let saved = valid(pref.columns) ? pref.columns : pref.grade === true ? defaults(true) : null;
         let draft = null, drag = null;
         const past = [], future = [], mounted = new Map();
         const tools = element('div', 'mb-layout-tools');
@@ -712,7 +705,7 @@
             edit.setAttribute('aria-pressed', String(!!draft));
             heading.classList.toggle('mb-editing', !!draft);
             list.classList.toggle('mb-editing', !!draft);
-            images.disabled = grade.disabled = !!draft;
+            images.disabled = !!draft;
             undo.disabled = !past.length;
             redo.disabled = !future.length;
             tray.replaceChildren();
@@ -733,9 +726,6 @@
             finish();
             if (commit) {
                 saved = draft;
-                const gradeCol = saved.findIndex(c => c.flat().includes('grade'));
-                const accCol = saved.findIndex(c => c.flat().includes('acc'));
-                grade.checked = gradeCol >= 0 && gradeCol+1 === accCol && saved[gradeCol].flat().length === 1;
                 images.checked = saved.flat(2).includes('cover');
             }
             draft = null;
@@ -758,15 +748,10 @@
         }
         undo.onclick = () => history(past, future);
         redo.onclick = () => history(future, past);
-        function changeOption(id, checked) {
+        function changeCover() {
             if (!saved || draft) return;
-            const cols = saved.map(c => c.map(r => r.filter(v => v !== id)).filter(r => r.length)).filter(c => c.length);
-            if (id === 'cover') {
-                if (checked) cols.splice(cols[0]?.[0][0] === 'grade' ? 1 : 0, 0, single(id));
-            } else {
-                const acc = cols.findIndex(c => c.flat().includes('acc'));
-                cols.splice(checked && acc >= 0 ? acc : 0, 0, single('grade'));
-            }
+            const cols = saved.map(c => c.map(r => r.filter(id => id !== 'cover')).filter(r => r.length)).filter(c => c.length);
+            if (images.checked) cols.splice(cols[0]?.[0][0] === 'grade' ? 1 : 0, 0, single('cover'));
             saved = cols;
         }
         function restore(row) {
@@ -1032,7 +1017,7 @@
             heading.classList.remove('mb-editing');
             list.classList.remove('mb-editing');
         },{once:true});
-        return { close, changeOption, prepare, render, showCover, current,
+        return { close, changeCover, prepare, render, showCover, current,
             editing: () => !!draft, saved: () => saved };
     }
 
@@ -1045,7 +1030,9 @@
         for (const { key } of results.values()) totals.set(key, (totals.get(key) || 0) + 1);
         const keys = [...totals.keys()].sort((a, b) => (a || 99) - (b || 99));
         const pref = readPrefs();
-        let split = pref.split !== false;
+        const views = new Map([['default','Default'], ['split','Side by side'], ['filter','Filter by keys']]);
+        let view = views.has(pref.view) ? pref.view :
+            pref.split === true ? 'split' : pref.split === false ? 'filter' : 'default';
         let selected = totals.has(pref.key) ? pref.key : keys[0];
         let count = FIRST;
         const radios = element('div', 'mb-switch');
@@ -1110,8 +1097,7 @@
                 <input type="text" aria-label="Date format" class="mb-format" spellcheck="false" autocomplete="off" placeholder="Date format" title="Year (required) · YYYY or YY&#10;Month · MM or M&#10;Day (requires month) · DD or D&#10;Any order. Use one separator throughout (/ - .).">
                 <p class="mb-tip" hidden>Year (required) · YYYY or YY<br>Month · MM or M<br>Day (requires month) · DD or D<br>Any order. Use one separator throughout (/ - .).</p>
             </div>
-            <div class="mb-custom mb-images"><label>Beatmap Images<input type="checkbox" role="switch"></label></div>
-            <div class="mb-custom mb-grade"><label>Grade before accuracy<input type="checkbox" role="switch"></label></div>`;
+            <div class="mb-custom mb-images"><label>Beatmap Images<input type="checkbox" role="switch"></label></div>`;
         panel.prepend(radios, tabs);
         const empty = element('div', 'mb-empty', 'No matching scores');
         empty.hidden = true;
@@ -1121,12 +1107,9 @@
         const custom = panel.querySelector('[role=switch]');
         const images = panel.querySelector('.mb-images input');
         images.checked = pref.images === true;
-        const grade = panel.querySelector('.mb-grade input');
-        grade.checked = pref.grade === true;
-        const layout = createLayoutEditor({list,heading,panel,signal,pref,images,grade,update,save});
-        grade.addEventListener('change', () => { layout.changeOption('grade', grade.checked); save(); }, {signal});
+        const layout = createLayoutEditor({list,heading,panel,signal,pref,images,update,save});
         const refreshCovers = coverLoader(list, signal);
-        images.addEventListener('change', () => { layout.changeOption('cover', images.checked); save(); }, {signal});
+        images.addEventListener('change', () => { layout.changeCover(); save(); }, {signal});
         const field = panel.querySelector('.mb-format');
         const originalFormat = 'YYYY/MM/DD';
         let format = typeof pref.format === 'string' && parseFormat(pref.format) || originalFormat;
@@ -1154,8 +1137,8 @@
             tip.hidden = ok;
         }
         function save() {
-            const settings = { split, key: selected, order: order.value, custom: custom.checked, format,
-                images: images.checked, grade: grade.checked, columns: layout.saved() };
+            const settings = { view, key: selected, order: order.value, custom: custom.checked, format,
+                images: images.checked, columns: layout.saved() };
             try { localStorage.setItem(PREF, JSON.stringify(settings)); } catch {}
             update();
         }
@@ -1191,20 +1174,21 @@
             validate(field, true);
         }, { signal });
 
-        function change(side, key) {
-            split = side;
+        function change(mode, key) {
+            view = mode;
             selected = key;
             count = FIRST;
             save();
         }
-        for (const side of [true, false]) {
+        for (const [mode, name] of views) {
             const option = element('label', '');
             const radio = element('input', '');
             radio.type = 'radio';
             radio.name = 'mania-best-view';
-            radio.checked = side === split;
-            radio.addEventListener('change', () => change(side, selected), { signal });
-            option.append(radio, side ? 'Side by side' : 'Filter by keys');
+            radio.value = mode;
+            radio.checked = mode === view;
+            radio.addEventListener('change', () => change(mode, selected), { signal });
+            option.append(radio, name);
             radios.append(option);
         }
         for (const key of keys) {
@@ -1212,7 +1196,7 @@
             button.type = 'button';
             button.dataset.key = key;
             button.append(element('span', '', totals.get(key)));
-            button.addEventListener('click', () => change(false, key), { signal });
+            button.addEventListener('click', () => change('filter', key), { signal });
             tabs.append(button);
             const header = element('div', 'mb-key', label(key));
             header.append(element('span', '', totals.get(key)));
@@ -1251,26 +1235,28 @@
             const gap = narrow ? 12 : 36;
             const columns = Math.min(keys.length, Math.max(1, Math.floor((width + gap) / (260 + gap))));
             const colWidth = (width - gap * (columns - 1)) / columns;
+            const split = view === 'split';
             list.style.setProperty('--mb-cols', columns);
             list.toggleAttribute('data-mb-grid', split);
-            list.toggleAttribute('data-mb-grade', grade.checked);
             list.toggleAttribute('data-mb-compact', split && colWidth < 700);
             list.toggleAttribute('data-mb-small', split && colWidth < 408);
             const within = datePredicate(query);
             const groups = new Map(keys.map(key => [key, []]));
-            for (const item of results.values()) {
-                if (within(item.stamp)) groups.get(item.key).push(item);
+            // Filter and sort once so the combined list keeps osu!'s ordering across keys.
+            const combined = [...results.values()].filter(item => within(item.stamp));
+            if (order.value !== 'default') {
+                const sign = order.value === 'asc' ? 1 : -1;
+                combined.sort((a,b) => sign * (a.stamp - b.stamp));
             }
+            for (const item of combined) groups.get(item.key).push(item);
             // Count every match in the active view before Show more limits the rows.
-            if (!split || query) {
-                const matches = split
-                    ? keys.reduce((sum, key) => sum + groups.get(key).length, 0)
-                    : groups.get(selected).length;
+            if (view === 'filter' || query) {
+                const matches = view === 'filter' ? groups.get(selected).length : combined.length;
                 badge?.setAttribute('data-mb-count', matches + ' / ' + results.size);
             } else badge?.removeAttribute('data-mb-count');
             panel.querySelector('.mb-select i').className = 'fas fa-' +
                 ({ default: 'sort', asc: 'arrow-up', desc: 'arrow-down' })[order.value];
-            tabs.hidden = split;
+            tabs.hidden = view !== 'filter';
             for (const button of tabs.children) {
                 const key = Number(button.dataset.key);
                 button.setAttribute('aria-pressed', String(key === selected));
@@ -1279,22 +1265,25 @@
 
             const targets = new Map();
             let start = 1, hasMore = false;
-            for (let i = 0; i < keys.length; i += columns) {
+            if (!split) {
+                for (const header of headers.values()) header.setAttribute('data-mb-away','');
+                const scores = view === 'default' ? combined : groups.get(selected);
+                hasMore = scores.length > count;
+                scores.slice(0,count).forEach((item, rank) => {
+                    targets.set(item.id, {column:1, row:rank+1});
+                });
+            }
+            for (let i = 0; split && i < keys.length; i += columns) {
                 const line = keys.slice(i, i + columns);
                 line.forEach((key, index) => {
                     const header = headers.get(key);
                     const group = groups.get(key);
                     header.lastElementChild.textContent = group.length;
-                    header.toggleAttribute('data-mb-away', !split);
+                    header.removeAttribute('data-mb-away');
                     place(header, index + 1, start);
-                    if (!split && key !== selected) return;
-                    if (order.value !== 'default') {
-                        const sign = order.value === 'asc' ? 1 : -1;
-                        group.sort((a, b) => sign * (a.stamp - b.stamp));
-                    }
                     if (group.length > count) hasMore = true;
                     group.slice(0, count).forEach((item, rank) => {
-                        targets.set(item.id, { column: index + 1, row: (split ? start : 0) + rank + 1 });
+                        targets.set(item.id, { column: index + 1, row: start + rank + 1 });
                     });
                 });
                 start += 1 + Math.min(count, Math.max(...line.map(key => groups.get(key).length)));
@@ -1322,7 +1311,7 @@
                 if (!position || !showCover) row.querySelector('.mb-cover')?.remove();
                 else mountCover(row, results.get(id));
                 if (!position) continue;
-                enableDifficultyTooltip(row, difficultySize, split ? results.get(id).key : 0);
+                enableDifficultyTooltip(row, difficultySize, view === 'default' ? 0 : results.get(id).key);
                 available++;
                 place(row, position.column, position.row);
                 row.toggleAttribute('data-mb-crowded', row.querySelectorAll('.mod').length > 3);
@@ -1375,7 +1364,7 @@
             badge?.removeAttribute('data-mb-count');
             toggle.remove(); panel.remove(); more.remove(); empty.remove();
             for (const header of headers.values()) header.remove();
-            for (const key of ['list', 'grid', 'compact', 'small', 'grade']) list.removeAttribute('data-mb-' + key);
+            for (const key of ['list', 'grid', 'compact', 'small']) list.removeAttribute('data-mb-' + key);
             list.style.removeProperty('--mb-cols');
             for (const row of rows()) {
                 const link = row.querySelector('.mb-difficulty');

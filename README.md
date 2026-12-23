@@ -18,9 +18,13 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
 
 ![Opening Best Performance Settings](images/opening-approach.gif)
 
+- #### Default
+
+  See all key counts in one list with full difficulty names.
+
 - #### Side by side
 
-  Compare scores by key count. Each column shows its score count and hides the matching key count in difficulty names.
+  Compare scores by key count. Each column shows its own score count. Side by side and Filter by keys hide matching key-count prefixes in difficulty names.
 
   ![Best Performance split into 4K and 7K columns](images/side-by-side.png)
 
@@ -41,12 +45,6 @@ On an osu!mania profile, click the sliders icon beside **Scores → Best Perform
   Click a cover to play or pause a preview in osu!’s player. Click another cover to switch songs. The floating player has rounded corners.
 
   ![Playing and pausing a song from its cover](images/preview.gif)
-
-- #### Grade before accuracy
-
-  Move each letter grade directly to the left of its accuracy percentage.
-
-  ![Moving grades beside accuracy in both key columns](images/grade.gif)
 
 - #### Layout Editor (WYSIWYG)
 
