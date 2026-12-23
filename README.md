@@ -1,13 +1,12 @@
 # osu! Profile Tools
 
-Compare up to 200 best plays across all key counts on an osu!mania profile. No API key required.
+A Tampermonkey userscript for osu! profiles. No API key required.
 
 ## Installation
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/).
 2. Allow Tampermonkey to run userscripts if prompted.
 3. Open [osu! Profile Tools](https://raw.githubusercontent.com/deyvien/osu-profile-tools/main/osu-profile-tools.user.js) and click **Install** in Tampermonkey.
-4. Open or refresh an osu!mania profile, then click the sliders beside **Scores → Best Performance**.
 
 [Download .user.js](https://github.com/deyvien/osu-profile-tools/releases/latest/download/osu-profile-tools.user.js) · [Download ZIP](https://github.com/deyvien/osu-profile-tools/releases/latest/download/osu-profile-tools.zip)
 
@@ -15,19 +14,23 @@ Upgrading from **Best Performance by Keys**? Disable the old script before insta
 
 ## Features
 
-### Side by side
+### Best Performance Settings
+
+On an osu!mania profile, click the sliders beside **Scores → Best Performance** to compare up to 200 best plays across all key counts.
+
+#### Side by side
 
 Compare key counts from lowest to highest. Each column shows its own score count.
 
 ![Best Performance split into 4K and 7K columns](images/side-by-side.png)
 
-### Filter by keys
+#### Filter by keys
 
 Select a key count to see its scores at full width. Only key counts in the best plays list appear.
 
 ![The 4K filter selected with 7K available in the sidebar](images/filter-by-keys.png)
 
-### Dates and counts
+#### Dates and counts
 
 - **[Score Date](#score-date)** filters scores by how recently they were played and updates the total and per-key counts.
 - **Order by date** sorts scores oldest or newest first.
@@ -35,19 +38,17 @@ Select a key count to see its scores at full width. Only key counts in the best 
 
 ![Score Date with 16 matching scores, 11 in 4K and 5 in 7K, sorted newest first](images/date-controls.png)
 
-### Difficulty names
+#### Difficulty names
 
 Hover over a shortened difficulty name to read it in full.
 
 ![Full difficulty name on hover](images/difficulty.png)
 
-### Saved preferences
+#### Saved preferences
 
 The script remembers your layout, key count, sort order and date format. The Score Date filter resets when you open another profile.
 
-## Reference
-
-### Score Date
+#### Score Date
 
 Enter one **unit**, **operator** and **amount**, in that order. Spaces are optional.
 
@@ -57,7 +58,7 @@ Enter one **unit**, **operator** and **amount**, in that order. Spaces are optio
 | Operator | `<` newer than · `<=` at or newer than · `>` older than · `>=` at or older than |
 | Amount | A whole number greater than or equal to zero |
 
-### Date formats
+#### Date formats
 
 | Part | Accepted values |
 | --- | --- |
